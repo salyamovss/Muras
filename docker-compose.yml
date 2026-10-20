@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: muras_library_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: muras_library
+      POSTGRES_USER: library_user
+      POSTGRES_PASSWORD: mur@s123
+    ports:
+      - "5433:5432"
+    volumes:
+      - library_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U library_user -d murasTest-NetConnection localhost -Port 5432_library"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  library_postgres_data:

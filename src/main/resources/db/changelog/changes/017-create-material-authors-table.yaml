@@ -1,0 +1,37 @@
+databaseChangeLog:
+  - changeSet:
+      id: 017-create-material-authors-table
+      author: Atai
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - createTable:
+            tableName: material_authors
+            columns:
+              - column:
+                  name: material_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: author_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: material_authors
+            columnNames: material_id, author_id
+            constraintName: pk_material_author
+        - addForeignKeyConstraint:
+            baseTableName: material_authors
+            baseColumnNames: material_id
+            referencedTableName: materials
+            referencedColumnNames: id
+            constraintName: fk_material_authors_materials
+        - addForeignKeyConstraint:
+            baseColumnNames: author_id
+            baseTableName: material_authors
+            referencedTableName: authors
+            referencedColumnNames: id
+            constraintName: fk_material_authors_author

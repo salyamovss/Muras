@@ -1,0 +1,9 @@
+databaseChangeLog:
+  - changeSet:
+      id: 009-add-unique-material-translation
+      author: Atai
+      changes:
+        - addUniqueConstraint:
+            tableName: material_translations
+            columnNames: material_id, language_code
+            constraintName: uk_material_language

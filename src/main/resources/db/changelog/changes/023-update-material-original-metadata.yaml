@@ -1,0 +1,27 @@
+databaseChangeLog:
+  - changeSet:
+      id: 023-update-material-original-metadata
+      author: Atai
+      changes:
+        - addColumn:
+            tableName: materials
+            columns:
+              - column:
+                  name: original_title
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: original_description
+                  type: text
+                  constraints:
+                    nullable: false
+
+        - dropForeignKeyConstraint:
+            baseTableName: materials
+            constraintName: fk_materials_language
+
+        - modifyDataType:
+            tableName: materials
+            columnName: original_language_code
+            newDataType: varchar(30)

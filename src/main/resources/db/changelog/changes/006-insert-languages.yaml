@@ -1,0 +1,23 @@
+databaseChangeLog:
+  - changeSet:
+      id: 006-insert-languages
+      author: Atai
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - insert:
+            tableName: languages
+            columns:
+              - column: {name: code, value: "ky"}
+              - column: {name: name, value: "Kyrgyz"}
+        - insert:
+            tableName: languages
+            columns:
+              - column: {name: code, value: "ru"}
+              - column: {name: name, value: "Russian"}
+        - insert:
+            tableName: languages
+            columns:
+              - column: {name: code, value: "en"}
+              - column: {name: name, value: "English"}

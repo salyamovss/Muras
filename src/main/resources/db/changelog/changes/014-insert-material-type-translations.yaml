@@ -1,0 +1,76 @@
+databaseChangeLog:
+  - changeSet:
+      id: 014-insert-material-type-translations
+      author: Atai
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        # PDF translations
+        - insert:
+            tableName: material_type_translations
+            columns:
+              - column: { name: id, value: "20000000-0000-4000-8000-000000000001" }
+              - column: { name: material_type_id, value: "10000000-0000-4000-8000-000000000001" }
+              - column: { name: language_code, value: "ky" }
+              - column: { name: name, value: "PDF документ" }
+        - insert:
+            tableName: material_type_translations
+            columns:
+              - column: { name: id, value: "20000000-0000-4000-8000-000000000002" }
+              - column: { name: material_type_id, value: "10000000-0000-4000-8000-000000000001" }
+              - column: { name: language_code, value: "ru" }
+              - column: { name: name, value: "PDF-документ" }
+        - insert:
+            tableName: material_type_translations
+            columns:
+              - column: { name: id, value: "20000000-0000-4000-8000-000000000003" }
+              - column: { name: material_type_id, value: "10000000-0000-4000-8000-000000000001" }
+              - column: { name: language_code, value: "en" }
+              - column: { name: name, value: "PDF document" }
+
+        # AUDIO translations
+        - insert:
+            tableName: material_type_translations
+            columns:
+              - column: { name: id, value: "20000000-0000-4000-8000-000000000004" }
+              - column: { name: material_type_id, value: "10000000-0000-4000-8000-000000000002" }
+              - column: { name: language_code, value: "ky" }
+              - column: { name: name, value: "Аудио" }
+        - insert:
+            tableName: material_type_translations
+            columns:
+              - column: { name: id, value: "20000000-0000-4000-8000-000000000005" }
+              - column: { name: material_type_id, value: "10000000-0000-4000-8000-000000000002" }
+              - column: { name: language_code, value: "ru" }
+              - column: { name: name, value: "Аудио" }
+        - insert:
+            tableName: material_type_translations
+            columns:
+              - column: { name: id, value: "20000000-0000-4000-8000-000000000006" }
+              - column: { name: material_type_id, value: "10000000-0000-4000-8000-000000000002" }
+              - column: { name: language_code, value: "en" }
+              - column: { name: name, value: "Audio" }
+
+        # VIDEO translations
+        - insert:
+            tableName: material_type_translations
+            columns:
+              - column: { name: id, value: "20000000-0000-4000-8000-000000000007" }
+              - column: { name: material_type_id, value: "10000000-0000-4000-8000-000000000003" }
+              - column: { name: language_code, value: "ky" }
+              - column: { name: name, value: "Видео" }
+        - insert:
+            tableName: material_type_translations
+            columns:
+              - column: { name: id, value: "20000000-0000-4000-8000-000000000008" }
+              - column: { name: material_type_id, value: "10000000-0000-4000-8000-000000000003" }
+              - column: { name: language_code, value: "ru" }
+              - column: { name: name, value: "Видео" }
+        - insert:
+            tableName: material_type_translations
+            columns:
+              - column: { name: id, value: "20000000-0000-4000-8000-000000000009" }
+              - column: { name: material_type_id, value: "10000000-0000-4000-8000-000000000003" }
+              - column: { name: language_code, value: "en" }
+              - column: { name: name, value: "Video" }

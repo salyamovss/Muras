@@ -1,0 +1,48 @@
+databaseChangeLog:
+  - changeSet:
+      id: 008-create-category-translations-table
+      author: Atai
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - createTable:
+            tableName: category_translations
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: category_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: language_code
+                  type: varchar(2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(250)
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: category_translations
+            columnNames: category_id, language_code
+            constraintName: uk_category_language
+        - addForeignKeyConstraint:
+            constraintName: fk_category_translations_categories
+            baseColumnNames: category_id
+            baseTableName: category_translations
+            referencedTableName: categories
+            referencedColumnNames: id
+        - addForeignKeyConstraint:
+            constraintName: fk_category_translations_language
+            baseTableName: category_translations
+            baseColumnNames: language_code
+            referencedTableName: languages
+            referencedColumnNames: code

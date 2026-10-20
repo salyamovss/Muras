@@ -1,0 +1,9 @@
+databaseChangeLog:
+  - changeSet:
+      id: 022-make-material-slug-nullable
+      author: Atai
+      changes:
+        - dropNotNullConstraint:
+            tableName: materials
+            columnName: slug
+            columnDataType: varchar(250)

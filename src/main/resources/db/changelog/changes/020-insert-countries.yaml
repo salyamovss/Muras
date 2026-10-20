@@ -1,0 +1,70 @@
+
+databaseChangeLog:
+  - changeSet:
+      id: 020-insert-countries
+      author: Atai
+      changes:
+        - insert:
+            tableName: countries
+            columns:
+              - column:
+                  name: id
+                  value: "30000000-0000-4000-8000-000000000001"
+              - column:
+                  name: code
+                  value: "KGZ"
+              - column:
+                  name: name
+                  value: "Kyrgyzstan"
+
+        - insert:
+            tableName: countries
+            columns:
+              - column:
+                  name: id
+                  value: "30000000-0000-4000-8000-000000000002"
+              - column:
+                  name: code
+                  value: "KAZ"
+              - column:
+                  name: name
+                  value: "Kazakhstan"
+
+        - insert:
+            tableName: countries
+            columns:
+              - column:
+                  name: id
+                  value: "30000000-0000-4000-8000-000000000003"
+              - column:
+                  name: code
+                  value: "UZB"
+              - column:
+                  name: name
+                  value: "Uzbekistan"
+
+        - insert:
+            tableName: countries
+            columns:
+              - column:
+                  name: id
+                  value: "30000000-0000-4000-8000-000000000004"
+              - column:
+                  name: code
+                  value: "TJK"
+              - column:
+                  name: name
+                  value: "Tajikistan"
+
+        - insert:
+            tableName: countries
+            columns:
+              - column:
+                  name: id
+                  value: "30000000-0000-4000-8000-000000000005"
+              - column:
+                  name: code
+                  value: "TKM"
+              - column:
+                  name: name
+                  value: "Turkmenistan"

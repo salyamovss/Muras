@@ -1,0 +1,40 @@
+databaseChangeLog:
+  - changeSet:
+      id: 011-create-material-categories-table
+      author: Atai
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - createTable:
+            tableName: material_categories
+            columns:
+              - column:
+                  name: material_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: category_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+
+        - addPrimaryKey:
+            tableName: material_categories
+            columnNames: material_id, category_id
+            constraintName: pk_material_categories
+
+        - addForeignKeyConstraint:
+            constraintName: fk_material_categories_material
+            baseTableName: material_categories
+            baseColumnNames: material_id
+            referencedTableName: materials
+            referencedColumnNames: id
+
+        - addForeignKeyConstraint:
+            constraintName: fk_material_categories_category
+            baseTableName: material_categories
+            baseColumnNames: category_id
+            referencedTableName: categories
+            referencedColumnNames: id

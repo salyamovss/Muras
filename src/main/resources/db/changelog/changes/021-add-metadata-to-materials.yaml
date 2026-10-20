@@ -1,0 +1,26 @@
+databaseChangeLog:
+  - changeSet:
+      id: 021-add-metadata-to-materials
+      author: Atai
+      changes:
+        - addColumn:
+            tableName: materials
+            columns:
+              - column:
+                  name: access_type
+                  type: varchar(30)
+                  defaultValue: OPEN_ACCESS
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: source
+                  type: varchar(250)
+
+              - column:
+                  name: rights_holder
+                  type: varchar(250)
+
+              - column:
+                  name: year
+                  type: integer

@@ -1,0 +1,58 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-create-materials-table
+      author: Atai
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - createTable:
+            tableName: materials
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: slug
+                  type: varchar(250)
+                  constraints:
+                    unique: true
+                    nullable: false
+              - column:
+                  name: material_type_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: original_language_code
+                  type: varchar(2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: material_status
+                  type: text
+                  constraints:
+                    nullable: false
+              - column:
+                  name: published_at
+                  type: TIMESTAMP WITH TIME ZONE
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            constraintName: fk_materials_material_types
+            baseTableName: materials
+            baseColumnNames: material_type_id
+            referencedTableName: material_types
+            referencedColumnNames: id
+        - addForeignKeyConstraint:
+            constraintName: fk_materials_language
+            baseTableName: materials
+            baseColumnNames: original_language_code
+            referencedTableName: languages
+            referencedColumnNames: code

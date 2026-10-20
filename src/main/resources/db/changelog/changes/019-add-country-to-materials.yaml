@@ -1,0 +1,19 @@
+databaseChangeLog:
+  - changeSet:
+      id: 019-add-country-to-materials
+      author: Atai
+      changes:
+        - addColumn:
+            tableName: materials
+            columns:
+              - column:
+                  name: country_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            constraintName: fk_materials_country
+            baseTableName: materials
+            baseColumnNames: country_id
+            referencedTableName: countries
+            referencedColumnNames: id

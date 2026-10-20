@@ -1,0 +1,23 @@
+databaseChangeLog:
+  - changeSet:
+      id: 013-insert-material-types
+      author: Atai
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - insert:
+            tableName: material_types
+            columns:
+              - column: { name: id, value: "10000000-0000-4000-8000-000000000001" }
+              - column: { name: code, value: "PDF" }
+        - insert:
+            tableName: material_types
+            columns:
+              - column: { name: id, value: "10000000-0000-4000-8000-000000000002" }
+              - column: { name: code, value: "AUDIO" }
+        - insert:
+            tableName: material_types
+            columns:
+              - column: { name: id, value: "10000000-0000-4000-8000-000000000003" }
+              - column: { name: code, value: "VIDEO" }

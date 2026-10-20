@@ -1,0 +1,52 @@
+databaseChangeLog:
+  - changeSet:
+      id: 005-create-material_translations-table
+      author: Atai
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - createTable:
+            tableName: material_translations
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: material_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: language_code
+                  type: varchar(2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: title
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: description
+                  type: text
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            constraintName: fk_material_transaltions_materials
+            baseTableName: material_translations
+            baseColumnNames: material_id
+            referencedTableName: materials
+            referencedColumnNames: id
+        - addForeignKeyConstraint:
+            constraintName: fk_material_translations_language
+            baseTableName: material_translations
+            baseColumnNames: language_code
+            referencedTableName: languages
+            referencedColumnNames: code

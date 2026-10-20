@@ -1,0 +1,53 @@
+databaseChangeLog:
+  - changeSet:
+      id: 016-create-author-translations-table
+      author: Atai
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - createTable:
+            tableName: author_translations
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: author_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: language_code
+                  type: varchar(2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: biography
+                  type: text
+                  constraints:
+                    nullable: true
+        - addUniqueConstraint:
+            tableName: author_translations
+            columnNames: author_id, language_code
+            constraintName: uk_author_language
+        - addForeignKeyConstraint:
+            constraintName: fk_author_translations_author
+            baseTableName: author_translations
+            baseColumnNames: author_id
+            referencedTableName: authors
+            referencedColumnNames: id
+        - addForeignKeyConstraint:
+            constraintName: fk_author_translations_language
+            baseTableName: author_translations
+            baseColumnNames: language_code
+            referencedTableName: languages
+            referencedColumnNames: code
