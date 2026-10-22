@@ -1,10 +1,8 @@
 package com.library.muras.catalog.service.impl;
 
 import com.library.muras.catalog.dto.requests.MaterialCreateRequest;
-import com.library.muras.catalog.dto.requests.MaterialTranslationCreateRequest;
 import com.library.muras.catalog.dto.response.MaterialResponse;
 import com.library.muras.catalog.entity.*;
-import com.library.muras.catalog.enums.AccessType;
 import com.library.muras.catalog.enums.MaterialStatus;
 import com.library.muras.catalog.exception.NotFoundException;
 import com.library.muras.catalog.mapper.MaterialMapper;
@@ -12,18 +10,13 @@ import com.library.muras.catalog.mapper.MaterialTranslationMapper;
 import com.library.muras.catalog.repository.*;
 import com.library.muras.catalog.service.MaterialService;
 import com.library.muras.catalog.service.SlugService;
-import com.library.muras.common.util.EntityUtils;
+import com.library.muras.common.EntityUtils;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
-import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
-import java.util.UUID;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
