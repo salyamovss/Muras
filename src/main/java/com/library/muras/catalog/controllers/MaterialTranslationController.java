@@ -19,7 +19,7 @@ public class MaterialTranslationController {
     private final MaterialTranslationService translationService;
 
     @PostMapping()
-    public ResponseEntity<MaterialTranslationResponse> addTransaltion(@PathVariable UUID materialId,
+    public ResponseEntity<MaterialTranslationResponse> addTranslation(@PathVariable UUID materialId,
                                                                       @Valid @RequestBody MaterialTranslationCreateRequest request){
         MaterialTranslationResponse translationResponse = translationService.addTranslation(materialId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(translationResponse);
