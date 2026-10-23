@@ -1,0 +1,15 @@
+databaseChangeLog:
+  - changeSet:
+      id: 024-add-enabled-to-material
+      author: Atai
+      changes:
+        - addColumn:
+            tableName: materials
+            columns:
+              - column:
+                  name: enabled
+                  type: boolean
+                  defaultValueBoolean : true
+                  constraints:
+                    nullable: false
+

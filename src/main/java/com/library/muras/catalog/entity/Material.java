@@ -31,7 +31,7 @@ public class  Material {
     AccessType accessType;
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "country_id")
-    private Country country;
+    Country country;
     @Column(name = "source", nullable = true, length = 250)
     String source;
     @Column(name = "rights_holder", nullable = true, length = 250)
@@ -39,7 +39,7 @@ public class  Material {
     @Column(name = "year")
     Integer year;
     @OneToMany(mappedBy = "material", fetch = FetchType.LAZY)
-    private List<MaterialFile> files = new ArrayList<>();
+    List<MaterialFile> files = new ArrayList<>();
     @Column(name = "original_language_code", nullable = false, length = 30)
     String originalLanguageCode;
     @Column(name = "original_title", nullable = false, length = 255)
@@ -66,4 +66,6 @@ public class  Material {
     Set<Author> authors =  new HashSet<>();
     @OneToMany(mappedBy = "material", fetch = FetchType.LAZY)
     private List<MaterialTranslation> translations = new ArrayList<>();
+    @Column(name = "enabled", nullable = false)
+    boolean enabled = true;
 }

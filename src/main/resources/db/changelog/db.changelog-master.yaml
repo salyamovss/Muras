@@ -45,3 +45,5 @@ databaseChangeLog:
       file: db/changelog/changes/022-make-slug-nullable.yaml
   - include:
       file: db/changelog/changes/023-update-material-original-metadata.yaml
+  - include:
+      file: db/changelog/changes/024-add-enabled-to-material.yaml
