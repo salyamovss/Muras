@@ -13,7 +13,7 @@ import com.library.muras.catalog.mapper.MaterialTranslationMapper;
 import com.library.muras.catalog.repository.*;
 import com.library.muras.catalog.service.MaterialService;
 import com.library.muras.catalog.service.SlugService;
-import com.library.muras.common.util.EntityUtils;
+import com.library.muras.common.EntityUtils;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -23,6 +23,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.Set;
 import java.util.*;
 import java.util.stream.Collectors;
 
