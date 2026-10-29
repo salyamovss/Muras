@@ -1,6 +1,7 @@
 package com.library.muras.catalog.service;
 
 import com.library.muras.catalog.dto.requests.MaterialCreateRequest;
+import com.library.muras.catalog.dto.requests.MaterialFilterRequest;
 import com.library.muras.catalog.dto.requests.MaterialUpdateRequest;
 import com.library.muras.catalog.dto.response.MaterialResponse;
 import org.springframework.data.domain.Page;
@@ -15,5 +16,5 @@ public interface MaterialService {
     void deleteMaterialById(UUID id);
     MaterialResponse submitMaterial(UUID materialId);
     void publishMaterial(UUID materialId);
-    Page<MaterialResponse> getMaterials(int page, int size);
+    Page<MaterialResponse> getMaterials(MaterialFilterRequest request, int page, int size);
 }

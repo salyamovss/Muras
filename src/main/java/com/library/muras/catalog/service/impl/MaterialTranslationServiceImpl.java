@@ -1,5 +1,6 @@
 package com.library.muras.catalog.service.impl;
 
+import com.library.muras.auth.entity.User;
 import com.library.muras.catalog.dto.requests.MaterialTranslationCreateRequest;
 import com.library.muras.catalog.dto.requests.MaterialTranslationUpdateRequest;
 import com.library.muras.catalog.dto.response.MaterialTranslationResponse;

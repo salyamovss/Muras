@@ -1,5 +1,6 @@
 package com.library.muras.catalog.entity;
 
+import com.library.muras.auth.entity.User;
 import com.library.muras.catalog.enums.AccessType;
 import com.library.muras.catalog.enums.MaterialStatus;
 import jakarta.persistence.*;
@@ -68,4 +69,7 @@ public class  Material {
     private List<MaterialTranslation> translations = new ArrayList<>();
     @Column(name = "enabled", nullable = false)
     boolean enabled = true;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "created_by_user_id")
+    private User createdBy;
 }

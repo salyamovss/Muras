@@ -4,9 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
-import java.util.HashSet;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 @Entity
 @Getter
@@ -21,6 +19,8 @@ public class Category {
     UUID id;
     @Column(name = "slug", nullable = false, unique = true, length = 250)
     String slug;
+    @OneToMany(mappedBy = "category", fetch = FetchType.LAZY)
+    private List<CategoryTranslation> translations = new ArrayList<>();
     @ManyToMany(mappedBy = "categories")
     private Set<Material> materials = new HashSet<>();
 }

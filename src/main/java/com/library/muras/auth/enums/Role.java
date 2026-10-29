@@ -1,4 +1,4 @@
-package com.library.muras.catalog.enums;
+package com.library.muras.auth.enums;
 
 public enum Role {
     SUPERADMIN,

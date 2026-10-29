@@ -1,5 +1,5 @@
 
-package com.library.muras.catalog.service;
+package com.library.muras.common;
 
 import com.library.muras.catalog.repository.MaterialRepository;
 import lombok.RequiredArgsConstructor;

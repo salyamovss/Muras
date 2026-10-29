@@ -47,3 +47,9 @@ databaseChangeLog:
       file: db/changelog/changes/023-update-material-original-metadata.yaml
   - include:
       file: db/changelog/changes/024-add-enabled-to-material.yaml
+  - include:
+      file: db/changelog/changes/025-create-user-table.yaml
+  - include:
+      file: db/changelog/changes/026-add-material-created-by.yaml
+  - include:
+      file: db/changelog/changes/027-create-refresh-token-table.yaml

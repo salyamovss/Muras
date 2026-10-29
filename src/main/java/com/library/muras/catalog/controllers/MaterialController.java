@@ -1,6 +1,7 @@
 package com.library.muras.catalog.controllers;
 
 import com.library.muras.catalog.dto.requests.MaterialCreateRequest;
+import com.library.muras.catalog.dto.requests.MaterialFilterRequest;
 import com.library.muras.catalog.dto.requests.MaterialUpdateRequest;
 import com.library.muras.catalog.dto.response.MaterialResponse;
 import com.library.muras.catalog.service.MaterialService;
@@ -50,9 +51,10 @@ public class MaterialController {
         return ResponseEntity.ok().build();
     }
     @GetMapping()
-    public ResponseEntity<Page<MaterialResponse>>getMaterials(@RequestParam(defaultValue = "0") int page,
+    public ResponseEntity<Page<MaterialResponse>>getMaterials(@ModelAttribute MaterialFilterRequest request,
+                                                              @RequestParam(defaultValue = "0") int page,
                                                               @RequestParam(defaultValue = "10") int size){
-        Page<MaterialResponse> pages = materialService.getMaterials(page, size);
+        Page<MaterialResponse> pages = materialService.getMaterials(request, page, size);
         return ResponseEntity.ok(pages);
     }
 

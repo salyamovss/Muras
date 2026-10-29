@@ -1,0 +1,22 @@
+databaseChangeLog:
+  - changeSet:
+      id: 026-add-material-created-by
+      author: Atai
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - addColumn:
+            tableName: materials
+            columns:
+              - column:
+                  name: created_by_user_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            constraintName: fk_materials_created_by_user_id
+            baseTableName: materials
+            baseColumnNames: ccreated_by_user_id
+            referencedTableName: users
+            referencedColumnNames: id

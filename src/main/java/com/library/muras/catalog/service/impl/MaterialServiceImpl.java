@@ -1,6 +1,10 @@
 package com.library.muras.catalog.service.impl;
 
+import com.library.muras.auth.entity.User;
+import com.library.muras.auth.repository.UserRepository;
+import com.library.muras.auth.service.impl.CurrentUserService;
 import com.library.muras.catalog.dto.requests.MaterialCreateRequest;
+import com.library.muras.catalog.dto.requests.MaterialFilterRequest;
 import com.library.muras.catalog.dto.requests.MaterialUpdateRequest;
 import com.library.muras.catalog.dto.response.MaterialResponse;
 import com.library.muras.catalog.entity.*;
@@ -12,7 +16,8 @@ import com.library.muras.catalog.mapper.MaterialMapper;
 import com.library.muras.catalog.mapper.MaterialTranslationMapper;
 import com.library.muras.catalog.repository.*;
 import com.library.muras.catalog.service.MaterialService;
-import com.library.muras.catalog.service.SlugService;
+import com.library.muras.catalog.specification.MaterialSpecification;
+import com.library.muras.common.SlugService;
 import com.library.muras.common.EntityUtils;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -20,12 +25,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.Set;
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -41,6 +46,8 @@ public class MaterialServiceImpl implements MaterialService {
     private final CountryRepository countryRepository;
     private final SlugService slugService;
     private final MaterialFileRepository materialFileRepository;
+    private final UserRepository userRepository;
+    private final CurrentUserService currentUserService;
 
     @Transactional
     @Override
@@ -62,9 +69,11 @@ public class MaterialServiceImpl implements MaterialService {
                 Author::getId,
                 "Authors"
         );
+        User currentUser = currentUserService.getCurrentUser();
 
         Material material = materialMapper.toEntity(request);
         material.setMaterialType(materialType);
+        material.setCreatedBy(currentUser);
         material.setMaterialStatus(MaterialStatus.DRAFT);
         material.setCategories(categories);
         material.setAuthors(authors);
@@ -78,6 +87,10 @@ public class MaterialServiceImpl implements MaterialService {
         Material material = materialRepository.findById(materialId)
                 .orElseThrow(() -> new NotFoundException("Material Not Found: " + materialId));
         if(!material.isEnabled()){ throw new NotFoundException("Material Not Found " + materialId);}
+        User currentUser = currentUserService.getCurrentUser();
+        if(material.getCreatedBy().getId() != currentUser.getId()){
+            throw new BadRequestException("You're not allowed to view that material");
+        }
         return materialMapper.toResponse(material);
     }
     @Transactional
@@ -89,6 +102,10 @@ public class MaterialServiceImpl implements MaterialService {
             throw new BadRequestException("Material cannot be edited in status: " + material.getMaterialStatus());
         }
         if(!material.isEnabled()){throw new NotFoundException("Material Not Found " + materialId);}
+        User currentUser = currentUserService.getCurrentUser();
+        if(material.getCreatedBy().getId() != currentUser.getId()){
+            throw new BadRequestException("You're Not Allowed to Edit this material");
+        }
         materialMapper.updateMaterial(request, material);
         Material saved = materialRepository.save(material);
         return materialMapper.toResponse(saved);
@@ -112,6 +129,10 @@ public class MaterialServiceImpl implements MaterialService {
                 .orElseThrow(() -> new NotFoundException("Material Not Found: " + materialId));
         if(material.getMaterialStatus() != MaterialStatus.DRAFT && material.getMaterialStatus() != MaterialStatus.CHANGES_REQUESTED){
             throw new BadRequestException("Material cannot be submitted in that status" + material.getMaterialStatus());
+        }
+        User currentUser = currentUserService.getCurrentUser();
+        if(material.getCreatedBy().getId() != currentUser.getId()){
+            throw new BadRequestException("You're Not Allowed to submit this material");
         }
         List<MaterialFile> files = materialFileRepository.findMaterialFileByMaterialId(materialId);
         boolean hasCover = files.stream()
@@ -162,9 +183,39 @@ public class MaterialServiceImpl implements MaterialService {
             }
 
     @Override
-    public Page<MaterialResponse> getMaterials(int a, int b) {
-        Pageable pageable = PageRequest.of(a, b, Sort.by(Sort.Direction.DESC, "createdAt"));
-        Page<Material> materials = materialRepository.findByMaterialStatusAndEnabledTrue(MaterialStatus.PUBLISHED, pageable);
+    @Transactional
+    public Page<MaterialResponse> getMaterials(
+            MaterialFilterRequest filters,
+            int page,
+            int size
+    ) {
+        if (page < 0) {
+            throw new BadRequestException("Page cannot be negative");
+        }
+
+        if (size < 1 || size > 100) {
+            throw new BadRequestException("Size must be between 1 and 100");
+        }
+
+        if (filters != null
+                && filters.getYearFrom() != null
+                && filters.getYearTo() != null
+                && filters.getYearFrom() > filters.getYearTo()) {
+            throw new BadRequestException("yearFrom cannot exceed yearTo");
+        }
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by(Sort.Direction.DESC, "createdAt")
+        );
+
+        Specification<Material> spec =
+                MaterialSpecification.withFilters(filters);
+
+        Page<Material> materials =
+                materialRepository.findAll(spec, pageable);
+
         return materials.map(materialMapper::toResponse);
     }
 }

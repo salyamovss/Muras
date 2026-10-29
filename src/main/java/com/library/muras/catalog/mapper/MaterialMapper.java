@@ -24,6 +24,7 @@ public interface MaterialMapper {
     @Mapping(target = "files", ignore = true)
     @Mapping(target = "country" , ignore = true)
     @Mapping(target = "enabled" , ignore = true)
+    @Mapping(target = "createdBy" , ignore = true)
     Material toEntity(MaterialCreateRequest request);
     @Mapping(target = "originalLanguageCode", source = "originalLanguageCode")
     @Mapping(target = "materialTypeCode", source = "materialType.code")
@@ -44,6 +45,7 @@ public interface MaterialMapper {
     @Mapping(target = "publishedAt", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "enabled", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
     void updateMaterial(MaterialUpdateRequest request, @MappingTarget Material material);
 
 
