@@ -53,3 +53,5 @@ databaseChangeLog:
       file: db/changelog/changes/026-add-material-created-by.yaml
   - include:
       file: db/changelog/changes/027-create-refresh-token-table.yaml
+  - include:
+      file: db/changelog/changes/028-change-password-length.yaml

@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/materials/{materialId}/translations")
+@RequestMapping("/api/v1/catalog/materials/{materialId}/translations")
 @RequiredArgsConstructor
 public class MaterialTranslationController {
     private final MaterialTranslationService translationService;

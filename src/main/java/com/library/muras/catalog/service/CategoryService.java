@@ -10,6 +10,6 @@ import java.util.UUID;
 public interface CategoryService {
     CategoryResponse createCategory(CategoryCreateRequest request);
     CategoryResponse getCategoryById(UUID categoryId);
-    Page<CategoryResponse> getCategories(Pageable pageable);
+    Page<CategoryResponse> getCategories(int page, int size);
     void deleteCategory(UUID categoryId);
 }

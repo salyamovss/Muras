@@ -25,7 +25,7 @@ public class User {
     String username;
     @Column(name = "email", nullable = false, length = 200)
     String email;
-    @Column(name = "crypted_password", nullable = false, length = 30)
+    @Column(name = "crypted_password", nullable = false, length = 250)
     String password;
     @Enumerated(EnumType.STRING)
     @Column(name = "user_role", nullable = false)

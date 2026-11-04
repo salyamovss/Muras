@@ -6,4 +6,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.UUID;
 
 public interface CategoryTranslationRepository extends JpaRepository<CategoryTranslation, UUID> {
+    void deleteAllByCategory_Id(UUID categoryId);
 }

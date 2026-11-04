@@ -33,17 +33,31 @@ public class SecurityConfig {
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
                 .authorizeHttpRequests(authorizeHttpRequests -> authorizeHttpRequests
+                        .requestMatchers(HttpMethod.POST, "/auth/register").hasRole("SUPERADMIN")
                         .requestMatchers(
-                                "/api/auth/login",
+                                "/auth/**",
                                 "/actuator/health",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
                                 "/v3/api-docs/**"
                         ).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/catalog/**").permitAll()
-                        .requestMatchers("/api/super-admin/**").hasRole("SUPER_ADMIN")
-                        .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/categories").hasRole("SUPERADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/categories/**").hasRole("SUPERADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/categories/**").hasRole("SUPERADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/categories", "/api/v1/categories/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/catalog/materials").hasAnyRole("ADMIN", "SUPERADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/catalog/materials/submit/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/catalog/materials/publish/**").hasRole("SUPERADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/catalog/materials/**").hasAnyRole("ADMIN", "SUPERADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/catalog/materials/**").hasAnyRole("ADMIN", "SUPERADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/catalog/materials/*/translations").hasRole("SUPERADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/catalog/materials/*/translations/**").hasRole("SUPERADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/catalog/materials/*/translations/**").hasAnyRole("ADMIN", "SUPERADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/catalog/materials/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/catalog/materials/*/translations").permitAll()
+
                         .anyRequest().authenticated()
+
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
