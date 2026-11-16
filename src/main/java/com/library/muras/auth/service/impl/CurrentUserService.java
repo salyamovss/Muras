@@ -2,7 +2,7 @@ package com.library.muras.auth.service.impl;
 
 import com.library.muras.auth.entity.User;
 import com.library.muras.auth.repository.UserRepository;
-import com.library.muras.catalog.exception.NotFoundException;
+import com.library.muras.common.exception.NotFoundException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -11,8 +11,6 @@ import org.springframework.security.core.Authentication;
 
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
-
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor

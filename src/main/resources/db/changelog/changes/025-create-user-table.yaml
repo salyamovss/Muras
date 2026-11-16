@@ -28,7 +28,7 @@ databaseChangeLog:
                     nullable: false
               - column:
                   name: crypted_password
-                  type: varchar(30)
+                  type: varchar(250)
                   constraints:
                     nullable: false
               - column:

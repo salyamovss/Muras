@@ -1,6 +1,5 @@
 package com.library.muras.catalog.service.impl;
 
-import com.library.muras.auth.entity.User;
 import com.library.muras.catalog.dto.requests.MaterialTranslationCreateRequest;
 import com.library.muras.catalog.dto.requests.MaterialTranslationUpdateRequest;
 import com.library.muras.catalog.dto.response.MaterialTranslationResponse;
@@ -8,8 +7,8 @@ import com.library.muras.catalog.entity.Language;
 import com.library.muras.catalog.entity.Material;
 import com.library.muras.catalog.entity.MaterialTranslation;
 import com.library.muras.catalog.enums.MaterialStatus;
-import com.library.muras.catalog.exception.BadRequestException;
-import com.library.muras.catalog.exception.NotFoundException;
+import com.library.muras.common.exception.BadRequestException;
+import com.library.muras.common.exception.NotFoundException;
 import com.library.muras.catalog.mapper.MaterialTranslationMapper;
 import com.library.muras.catalog.repository.LanguageRepository;
 import com.library.muras.catalog.repository.MaterialRepository;

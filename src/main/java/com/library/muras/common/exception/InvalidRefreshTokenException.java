@@ -1,4 +1,4 @@
-package com.library.muras.catalog.exception;
+package com.library.muras.common.exception;
 
 public class InvalidRefreshTokenException extends RuntimeException {
     public InvalidRefreshTokenException(String message) {

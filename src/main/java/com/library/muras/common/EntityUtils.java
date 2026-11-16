@@ -1,6 +1,6 @@
 package com.library.muras.common;
 
-import com.library.muras.catalog.exception.NotFoundException;
+import com.library.muras.common.exception.NotFoundException;
 
 import java.util.List;
 import java.util.Collection;

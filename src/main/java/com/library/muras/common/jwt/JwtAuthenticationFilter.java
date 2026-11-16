@@ -1,8 +1,7 @@
 
-package com.library.muras.auth.jwt;
+package com.library.muras.common.jwt;
 
 
-import com.library.muras.auth.jwt.JwtService;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

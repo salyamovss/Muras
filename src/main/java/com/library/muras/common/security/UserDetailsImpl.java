@@ -1,4 +1,4 @@
-package com.library.muras.auth.security;
+package com.library.muras.common.security;
 
 import com.library.muras.auth.entity.User;
 import jakarta.annotation.Nullable;

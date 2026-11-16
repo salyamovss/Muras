@@ -1,12 +1,12 @@
 package com.library.muras.auth.controller;
 
-import com.library.muras.auth.jwt.JwtService;
-import com.library.muras.auth.request.LoginRequest;
-import com.library.muras.auth.request.RefreshRequest;
-import com.library.muras.auth.request.RegisterRequest;
-import com.library.muras.auth.response.RefreshResponse;
-import com.library.muras.auth.response.UserResponse;
-import com.library.muras.auth.security.UserDetailsImpl;
+import com.library.muras.common.jwt.JwtService;
+import com.library.muras.auth.dto.request.LoginRequest;
+import com.library.muras.auth.dto.request.RefreshRequest;
+import com.library.muras.auth.dto.request.RegisterRequest;
+import com.library.muras.auth.dto.response.RefreshResponse;
+import com.library.muras.auth.dto.response.UserResponse;
+import com.library.muras.common.security.UserDetailsImpl;
 import com.library.muras.auth.service.RefreshTokenService;
 import com.library.muras.auth.service.UserService;
 import jakarta.validation.Valid;

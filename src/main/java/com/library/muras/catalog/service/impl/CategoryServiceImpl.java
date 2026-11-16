@@ -3,7 +3,7 @@ package com.library.muras.catalog.service.impl;
 import com.library.muras.catalog.dto.requests.CategoryCreateRequest;
 import com.library.muras.catalog.dto.response.CategoryResponse;
 import com.library.muras.catalog.entity.Category;
-import com.library.muras.catalog.exception.BadRequestException;
+import com.library.muras.common.exception.BadRequestException;
 import com.library.muras.catalog.mapper.CategoryMapper;
 import com.library.muras.catalog.repository.CategoryRepository;
 import com.library.muras.catalog.repository.CategoryTranslationRepository;

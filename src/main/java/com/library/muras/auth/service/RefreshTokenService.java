@@ -2,12 +2,12 @@ package com.library.muras.auth.service;
 
 import com.library.muras.auth.entity.RefreshToken;
 import com.library.muras.auth.entity.User;
-import com.library.muras.auth.jwt.JwtService;
+import com.library.muras.common.jwt.JwtService;
 import com.library.muras.auth.repository.RefreshTokenRepository;
 import com.library.muras.auth.repository.UserRepository;
-import com.library.muras.auth.response.RefreshResponse;
-import com.library.muras.auth.security.UserDetailsImpl;
-import com.library.muras.catalog.exception.InvalidRefreshTokenException;
+import com.library.muras.auth.dto.response.RefreshResponse;
+import com.library.muras.common.security.UserDetailsImpl;
+import com.library.muras.common.exception.InvalidRefreshTokenException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;

@@ -1,4 +1,4 @@
-package com.library.muras.auth.response;
+package com.library.muras.auth.dto.response;
 
 import com.library.muras.auth.enums.Role;
 

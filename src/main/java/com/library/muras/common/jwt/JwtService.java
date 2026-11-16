@@ -1,6 +1,6 @@
-package com.library.muras.auth.jwt;
+package com.library.muras.common.jwt;
 
-import com.library.muras.auth.security.UserDetailsImpl;
+import com.library.muras.common.security.UserDetailsImpl;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;

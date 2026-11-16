@@ -1,7 +1,7 @@
-package com.library.muras.auth.config;
+package com.library.muras.common.config;
 
-import com.library.muras.auth.jwt.JwtAuthenticationFilter;
-import com.library.muras.auth.security.CustomUserDetailsService;
+import com.library.muras.common.jwt.JwtAuthenticationFilter;
+import com.library.muras.common.security.CustomUserDetailsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -38,7 +38,8 @@ public class SecurityConfig {
                                 "/actuator/health",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
-                                "/v3/api-docs/**"
+                                "/v3/api-docs/**",
+                                "/auth/register"
                         ).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/catalog/**").permitAll()
                         .requestMatchers("/api/super-admin/**").hasRole("SUPER_ADMIN")

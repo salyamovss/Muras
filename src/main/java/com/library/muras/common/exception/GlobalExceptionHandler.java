@@ -1,4 +1,4 @@
-package com.library.muras.catalog.exception;
+package com.library.muras.common.exception;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
