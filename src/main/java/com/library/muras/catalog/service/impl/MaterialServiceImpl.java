@@ -1,7 +1,7 @@
 package com.library.muras.catalog.service.impl;
 
-import com.library.muras.auth.entity.User;
-import com.library.muras.auth.repository.UserRepository;
+import com.library.muras.auth.dal.entity.User;
+import com.library.muras.auth.dal.repository.UserRepository;
 import com.library.muras.auth.service.impl.CurrentUserService;
 import com.library.muras.catalog.dto.requests.MaterialCreateRequest;
 import com.library.muras.catalog.dto.requests.MaterialFilterRequest;

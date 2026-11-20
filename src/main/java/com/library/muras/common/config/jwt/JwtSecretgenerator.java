@@ -1,4 +1,4 @@
-package com.library.muras;
+package com.library.muras.common.config.jwt;
 
 import java.security.SecureRandom;
 import java.util.Base64;
