@@ -1,6 +1,6 @@
 package com.library.muras.catalog.entity;
 
-import com.library.muras.auth.entity.User;
+import com.library.muras.auth.dal.entity.User;
 import com.library.muras.catalog.enums.AccessType;
 import com.library.muras.catalog.enums.MaterialStatus;
 import jakarta.persistence.*;

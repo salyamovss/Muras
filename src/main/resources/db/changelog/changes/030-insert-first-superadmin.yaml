@@ -1,0 +1,10 @@
+databaseChangeLog:
+  - changeSet:
+      id: 030-insert-first-superadmin
+      author: Symbat
+      changes:
+        - sql:
+            sql: >
+              INSERT INTO users (id, username, crypted_password, user_role, enabled)
+              SELECT gen_random_uuid(), 'Aigine', '$2y$10$wtmV7VmUur8RKSQ//K0EuOijQe674ntdxxFCRsQmM1Uuh4.BtUaLO', 'SUPERADMIN', true
+              WHERE NOT EXISTS (SELECT 1 FROM users WHERE user_role = 'SUPERADMIN')

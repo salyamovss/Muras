@@ -1,4 +1,4 @@
-package com.library.muras.auth.config;
+package com.library.muras.common.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

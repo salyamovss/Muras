@@ -1,4 +1,4 @@
-package com.library.muras.auth.entity;
+package com.library.muras.auth.dal.entity;
 
 import jakarta.persistence.*;
 import lombok.*;

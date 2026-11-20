@@ -55,3 +55,7 @@ databaseChangeLog:
       file: db/changelog/changes/027-create-refresh-token-table.yaml
   - include:
       file: db/changelog/changes/028-change-password-length.yaml
+  - include:
+      file: db/changelog/changes/029-harden-users-table.yaml
+  - include:
+      file: db/changelog/changes/030-insert-first-superadmin.yaml

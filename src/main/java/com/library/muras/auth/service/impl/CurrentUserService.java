@@ -1,7 +1,7 @@
 package com.library.muras.auth.service.impl;
 
-import com.library.muras.auth.entity.User;
-import com.library.muras.auth.repository.UserRepository;
+import com.library.muras.auth.dal.entity.User;
+import com.library.muras.auth.dal.repository.UserRepository;
 import com.library.muras.catalog.exception.NotFoundException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -11,8 +11,6 @@ import org.springframework.security.core.Authentication;
 
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
-
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
