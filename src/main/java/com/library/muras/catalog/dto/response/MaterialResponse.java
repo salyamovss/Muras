@@ -1,6 +1,6 @@
 package com.library.muras.catalog.dto.response;
 
-import com.library.muras.catalog.dto.requests.MaterialTranslationCreateRequest;
+import com.library.muras.catalog.enums.AccessType;
 import com.library.muras.catalog.enums.MaterialStatus;
 
 import java.time.Instant;
@@ -10,15 +10,24 @@ import java.util.UUID;
 
 public record MaterialResponse(
         UUID id,
+        String slug,
+        MaterialStatus materialStatus,
+        AccessType accessType,
+        UUID materialTypeId,
+        String materialTypeCode,
         String originalLanguageCode,
         String originalTitle,
         String originalDescription,
-        String materialTypeCode,
-        MaterialStatus materialStatus,
+        UUID countryId,
+        String source,
+        String rightsHolder,
+        String yearOrPeriod,
+        Set<UUID> categoryIds,
+        List<MaterialTranslationResponse> translations,
+        UUID createdById,
+        String createdByUsername,
         Instant publishedAt,
         Instant createdAt,
-        List<MaterialTranslationResponse> translations,
-        Set<UUID>categoryIds,
-        Set<UUID> authorIds
+        Instant updatedAt
 ) {
 }

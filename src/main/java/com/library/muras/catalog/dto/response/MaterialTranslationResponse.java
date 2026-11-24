@@ -5,11 +5,13 @@ import java.util.UUID;
 
 public record MaterialTranslationResponse(
         UUID id,
+        String languageCode,
         String title,
         String description,
-        String languageCode,
-        Instant createdAt
+        String keywords,
+        String authorName,
+        String placeOfOrigin,
+        Instant createdAt,
+        Instant updatedAt
 ) {
-
-
 }

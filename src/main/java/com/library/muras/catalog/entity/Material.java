@@ -6,10 +6,14 @@ import com.library.muras.catalog.enums.MaterialStatus;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
-
+import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 @Entity
 @Getter
@@ -18,42 +22,71 @@ import java.util.*;
 @NoArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Table(name = "materials")
-public class  Material {
+public class Material {
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     UUID id;
+
     @Column(name = "slug", unique = true, length = 250)
     String slug;
+
     @ManyToOne
     @JoinColumn(name = "material_type_id", nullable = false)
     MaterialType materialType;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "access_type", nullable = false, length = 30)
     AccessType accessType;
+
+    // обязательность страны, источника, правообладателя и периода
+    // проверяется при отправке на проверку, а не при сохранении черновика
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "country_id")
     Country country;
-    @Column(name = "source", nullable = true, length = 250)
+
+    @Column(name = "source", length = 250)
     String source;
-    @Column(name = "rights_holder", nullable = true, length = 250)
+
+    @Column(name = "rights_holder", length = 250)
     String rightsHolder;
-    @Column(name = "year")
-    Integer year;
-    @OneToMany(mappedBy = "material", fetch = FetchType.LAZY)
-    List<MaterialFile> files = new ArrayList<>();
+
+    // свободный текст: "1150", "1000-1200", "XI век"
+    @Column(name = "year_or_period", length = 100)
+    String yearOrPeriod;
+
     @Column(name = "original_language_code", nullable = false, length = 30)
     String originalLanguageCode;
-    @Column(name = "original_title", nullable = false, length = 255)
+
+    // заполняются только если язык оригинала не ky, ru, en
+    @Column(name = "original_title", length = 255)
     String originalTitle;
-    @Column(name = "original_description", nullable = false, columnDefinition = "TEXT")
-    String originalDescription;;
+
+    @Column(name = "original_description", columnDefinition = "TEXT")
+    String originalDescription;
+
     @Enumerated(EnumType.STRING)
-    @Column(name  = "material_status", nullable = false)
+    @Column(name = "material_status", nullable = false, length = 30)
     MaterialStatus materialStatus = MaterialStatus.DRAFT;
-    @Column(name  ="published_at")
+
+    @Column(name = "published_at")
     Instant publishedAt;
-    @Column(name = "created_at", nullable = false)
+
+    @Column(name = "created_at", nullable = false, updatable = false)
     Instant createdAt = Instant.now();
+
+    @UpdateTimestamp
+    @Column(name = "updated_at", nullable = false)
+    Instant updatedAt;
+
+    // мягкое удаление: false = материал удалён
+    @Column(name = "enabled", nullable = false)
+    boolean enabled = true;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "created_by_user_id")
+    User createdBy;
+
     @ManyToMany
     @JoinTable(
             name = "material_categories",
@@ -61,15 +94,10 @@ public class  Material {
             inverseJoinColumns = @JoinColumn(name = "category_id")
     )
     Set<Category> categories = new HashSet<>();
-    @ManyToMany
-    @JoinTable(name = "material_authors", joinColumns = @JoinColumn(name = "material_id"),
-            inverseJoinColumns = @JoinColumn(name = "author_id"))
-    Set<Author> authors =  new HashSet<>();
+
     @OneToMany(mappedBy = "material", fetch = FetchType.LAZY)
-    private List<MaterialTranslation> translations = new ArrayList<>();
-    @Column(name = "enabled", nullable = false)
-    boolean enabled = true;
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "created_by_user_id")
-    private User createdBy;
+    List<MaterialFile> files = new ArrayList<>();
+
+    @OneToMany(mappedBy = "material", fetch = FetchType.LAZY)
+    List<MaterialTranslation> translations = new ArrayList<>();
 }

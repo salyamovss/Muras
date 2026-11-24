@@ -70,20 +70,24 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/categories/**").hasRole("SUPERADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/categories", "/api/v1/categories/**").permitAll()
 
-                        // translations: частные правила раньше общих
-                        .requestMatchers(HttpMethod.POST, "/api/v1/catalog/materials/*/translations").hasRole("SUPERADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/catalog/materials/*/translations/**").hasRole("SUPERADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/v1/catalog/materials/*/translations").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/catalog/materials/*/translations/**").hasAnyRole("ADMIN", "SUPERADMIN")
+                        // публичный каталог для сайта (появится вместе со списками); только чтение
+                        .requestMatchers(HttpMethod.GET, "/api/v1/public/**").permitAll()
 
-                        // materials
-                        .requestMatchers(HttpMethod.POST, "/api/v1/catalog/materials/submit/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/v1/catalog/materials/publish/**").hasRole("SUPERADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/v1/catalog/materials").hasAnyRole("ADMIN", "SUPERADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/catalog/materials/**").hasAnyRole("ADMIN", "SUPERADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/v1/catalog/materials/**").hasAnyRole("ADMIN", "SUPERADMIN")
-                        // публичный: сервис каталога обязан отдавать только опубликованные записи
-                        .requestMatchers(HttpMethod.GET, "/api/v1/catalog/materials/**").permitAll()
+                        // materials: частные правила раньше общих.
+                        // Кто вообще может вызвать действие решает здесь URL и роль,
+                        // а владелец и статус материала проверяются в MaterialService.
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/v1/catalog/materials/*/approve",
+                                "/api/v1/catalog/materials/*/reject",
+                                "/api/v1/catalog/materials/*/deletion-request/approve",
+                                "/api/v1/catalog/materials/*/deletion-request/reject").hasRole("SUPERADMIN")
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/v1/catalog/materials",
+                                "/api/v1/catalog/materials/*/submit",
+                                "/api/v1/catalog/materials/*/deletion-request").hasRole("ADMIN")
+                        .requestMatchers("/api/v1/catalog/materials/**").hasAnyRole("ADMIN", "SUPERADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/catalog/materials").hasRole("SUPERADMIN")
+                        .requestMatchers("/error").permitAll()
 
                         .anyRequest().authenticated()
                 )

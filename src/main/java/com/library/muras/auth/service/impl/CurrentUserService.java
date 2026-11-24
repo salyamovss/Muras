@@ -3,7 +3,7 @@ package com.library.muras.auth.service.impl;
 import com.library.muras.auth.dal.entity.User;
 import com.library.muras.auth.dal.repository.UserRepository;
 import com.library.muras.catalog.exception.NotFoundException;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;

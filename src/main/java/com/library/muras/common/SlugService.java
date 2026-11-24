@@ -1,6 +1,6 @@
-
 package com.library.muras.common;
 
+import com.library.muras.catalog.exception.BadRequestException;
 import com.library.muras.catalog.repository.MaterialRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -11,13 +11,14 @@ import java.util.Locale;
 @RequiredArgsConstructor
 public class SlugService {
 
+    // колонка slug: 250 символов, запас на суффикс "-123"
+    private static final int MAX_BASE_LENGTH = 240;
+
     private final MaterialRepository materialRepository;
 
     public String generateUniqueSlug(String title) {
         if (title == null || title.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Title cannot be null or blank"
-            );
+            throw new BadRequestException("English title is required to create a slug");
         }
 
         String baseSlug = title
@@ -27,9 +28,11 @@ public class SlugService {
                 .replaceAll("^-|-$", "");
 
         if (baseSlug.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Title must contain English letters or digits"
-            );
+            throw new BadRequestException("English title must contain latin letters or digits");
+        }
+
+        if (baseSlug.length() > MAX_BASE_LENGTH) {
+            baseSlug = baseSlug.substring(0, MAX_BASE_LENGTH).replaceAll("-$", "");
         }
 
         String slug = baseSlug;
