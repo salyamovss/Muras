@@ -1,226 +1,429 @@
 package com.library.muras.catalog.service.impl;
 
 import com.library.muras.auth.dal.entity.User;
-import com.library.muras.auth.dal.repository.UserRepository;
+import com.library.muras.auth.dal.enums.Role;
 import com.library.muras.auth.service.impl.CurrentUserService;
-import com.library.muras.catalog.dto.requests.MaterialCreateRequest;
-import com.library.muras.catalog.dto.requests.MaterialFilterRequest;
-import com.library.muras.catalog.dto.requests.MaterialUpdateRequest;
+import com.library.muras.catalog.dto.requests.MaterialSaveRequest;
+import com.library.muras.catalog.dto.requests.MaterialTranslationInput;
+import com.library.muras.catalog.dto.requests.ReviewReasonRequest;
 import com.library.muras.catalog.dto.response.MaterialResponse;
-import com.library.muras.catalog.entity.*;
-import com.library.muras.catalog.enums.FileRole;
+import com.library.muras.catalog.dto.response.ReviewRequestResponse;
+import com.library.muras.catalog.entity.Category;
+import com.library.muras.catalog.entity.Country;
+import com.library.muras.catalog.entity.Language;
+import com.library.muras.catalog.entity.Material;
+import com.library.muras.catalog.entity.MaterialTranslation;
+import com.library.muras.catalog.entity.MaterialType;
+import com.library.muras.catalog.entity.ReviewRequest;
 import com.library.muras.catalog.enums.MaterialStatus;
+import com.library.muras.catalog.enums.ReviewDecision;
+import com.library.muras.catalog.enums.ReviewRequestType;
 import com.library.muras.catalog.exception.BadRequestException;
+import com.library.muras.catalog.exception.ConflictException;
 import com.library.muras.catalog.exception.NotFoundException;
 import com.library.muras.catalog.mapper.MaterialMapper;
 import com.library.muras.catalog.mapper.MaterialTranslationMapper;
-import com.library.muras.catalog.repository.*;
+import com.library.muras.catalog.mapper.ReviewRequestMapper;
+import com.library.muras.catalog.repository.CategoryRepository;
+import com.library.muras.catalog.repository.CountryRepository;
+import com.library.muras.catalog.repository.LanguageRepository;
+import com.library.muras.catalog.repository.MaterialRepository;
+import com.library.muras.catalog.repository.MaterialTranslationRepository;
+import com.library.muras.catalog.repository.MaterialTypeRepository;
+import com.library.muras.catalog.repository.ReviewRequestRepository;
 import com.library.muras.catalog.service.MaterialService;
-import com.library.muras.catalog.specification.MaterialSpecification;
-import com.library.muras.common.SlugService;
 import com.library.muras.common.EntityUtils;
-import jakarta.transaction.Transactional;
+import com.library.muras.common.SlugService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
-import java.util.*;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class MaterialServiceImpl implements MaterialService {
+
+    // обязательные языковые версии; оригинал на одном из них не требует отдельного блока
+    private static final Set<String> REQUIRED_LANGUAGES = Set.of("ky", "ru", "en");
+
     private final MaterialRepository materialRepository;
-    private final CategoryRepository categoryRepository;
-    private final AuthorRepository authorRepository;
-    private final MaterialTranslationRepository materialTranslationRepository;
-    private final LanguageRepository languageRepository;
+    private final MaterialTranslationRepository translationRepository;
+    private final ReviewRequestRepository reviewRequestRepository;
     private final MaterialTypeRepository materialTypeRepository;
-    private final MaterialTranslationMapper materialTranslationMapper;
-    private final MaterialMapper materialMapper;
     private final CountryRepository countryRepository;
+    private final CategoryRepository categoryRepository;
+    private final LanguageRepository languageRepository;
+    private final MaterialMapper materialMapper;
+    private final MaterialTranslationMapper translationMapper;
+    private final ReviewRequestMapper reviewRequestMapper;
     private final SlugService slugService;
-    private final MaterialFileRepository materialFileRepository;
-    private final UserRepository userRepository;
     private final CurrentUserService currentUserService;
+
+    // ---------- создание, правка, чтение, удаление ----------
 
     @Transactional
     @Override
-    public MaterialResponse createMaterial(MaterialCreateRequest request){
-        MaterialType materialType = materialTypeRepository.findById(request.getMaterialTypeId())
-                .orElseThrow(() -> new NotFoundException("Material Type Not Found " + request.getMaterialTypeId()));
-        Country country = countryRepository.findById(request.getCountryId())
-                .orElseThrow(() -> new NotFoundException("Country not found: " + request.getCountryId()));
+    public MaterialResponse createMaterial(MaterialSaveRequest request) {
+        User currentUser = currentUserService.getCurrentUser();
+        checkOriginalLanguageExists(request.originalLanguageCode());
+        checkNoDuplicateLanguages(request.translations());
+
+        Material material = materialMapper.toEntity(request);
+        applyReferences(material, request);
+        material.setCreatedBy(currentUser);
+        material.setMaterialStatus(MaterialStatus.DRAFT);
+
+        Material saved = materialRepository.save(material);
+        syncTranslations(saved, request.translations());
+        return materialMapper.toResponse(saved);
+    }
+
+    @Transactional
+    @Override
+    public MaterialResponse updateMaterial(UUID materialId, MaterialSaveRequest request) {
+        User currentUser = currentUserService.getCurrentUser();
+        Material material = findVisible(materialId, currentUser);
+        requireEditable(material, currentUser);
+        checkOriginalLanguageExists(request.originalLanguageCode());
+        checkNoDuplicateLanguages(request.translations());
+
+        materialMapper.updateMaterial(request, material);
+        applyReferences(material, request);
+        syncTranslations(material, request.translations());
+        return materialMapper.toResponse(materialRepository.save(material));
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public MaterialResponse getMaterialById(UUID materialId) {
+        User currentUser = currentUserService.getCurrentUser();
+        return materialMapper.toResponse(findVisible(materialId, currentUser));
+    }
+
+    @Transactional
+    @Override
+    public void deleteMaterial(UUID materialId) {
+        User currentUser = currentUserService.getCurrentUser();
+        Material material = findVisible(materialId, currentUser);
+        if (!isOwner(material, currentUser) || !isOwnerEditableStatus(material.getMaterialStatus())) {
+            throw new ConflictException("Material cannot be deleted in status: " + material.getMaterialStatus());
+        }
+        material.setEnabled(false);
+        materialRepository.save(material);
+    }
+
+    // ---------- переходы статусов ----------
+
+    @Transactional
+    @Override
+    public MaterialResponse submitForReview(UUID materialId) {
+        User currentUser = currentUserService.getCurrentUser();
+        Material material = findVisible(materialId, currentUser);
+        if (!isOwner(material, currentUser) || !isOwnerEditableStatus(material.getMaterialStatus())) {
+            throw new ConflictException("Material cannot be submitted in status: " + material.getMaterialStatus());
+        }
+        validateReadyForReview(material);
+
+        createPendingRequest(material, ReviewRequestType.PUBLISH, currentUser, null);
+        material.setMaterialStatus(MaterialStatus.PENDING_REVIEW);
+        return materialMapper.toResponse(materialRepository.save(material));
+    }
+
+    @Transactional
+    @Override
+    public MaterialResponse approveAndPublish(UUID materialId) {
+        User currentUser = currentUserService.getCurrentUser();
+        requireSuperAdmin(currentUser);
+        Material material = findVisible(materialId, currentUser);
+        requireStatus(material, MaterialStatus.PENDING_REVIEW);
+        // суперадмин мог править материал: проверяем полноту ещё раз
+        validateReadyForReview(material);
+
+        decidePendingRequest(material, ReviewDecision.APPROVED, currentUser, null);
+
+        // slug создаётся один раз: при повторной публикации ссылка не меняется
+        if (material.getSlug() == null) {
+            material.setSlug(slugService.generateUniqueSlug(findTranslation(material, "en").getTitle()));
+        }
+        material.setPublishedAt(Instant.now());
+        material.setMaterialStatus(MaterialStatus.PUBLISHED);
+        return materialMapper.toResponse(materialRepository.save(material));
+    }
+
+    @Transactional
+    @Override
+    public MaterialResponse rejectPublication(UUID materialId, ReviewReasonRequest request) {
+        User currentUser = currentUserService.getCurrentUser();
+        requireSuperAdmin(currentUser);
+        Material material = findVisible(materialId, currentUser);
+        requireStatus(material, MaterialStatus.PENDING_REVIEW);
+
+        decidePendingRequest(material, ReviewDecision.REJECTED, currentUser, request.reason());
+        material.setMaterialStatus(MaterialStatus.REJECTED);
+        return materialMapper.toResponse(materialRepository.save(material));
+    }
+
+    @Transactional
+    @Override
+    public MaterialResponse requestDeletion(UUID materialId, ReviewReasonRequest request) {
+        User currentUser = currentUserService.getCurrentUser();
+        Material material = findVisible(materialId, currentUser);
+        if (!isOwner(material, currentUser)) {
+            throw new NotFoundException("Material Not Found: " + materialId);
+        }
+        requireStatus(material, MaterialStatus.PUBLISHED);
+
+        createPendingRequest(material, ReviewRequestType.DELETE, currentUser, request.reason());
+        material.setMaterialStatus(MaterialStatus.DELETE_REQUESTED);
+        return materialMapper.toResponse(materialRepository.save(material));
+    }
+
+    @Transactional
+    @Override
+    public MaterialResponse approveDeletion(UUID materialId) {
+        User currentUser = currentUserService.getCurrentUser();
+        requireSuperAdmin(currentUser);
+        Material material = findVisible(materialId, currentUser);
+        requireStatus(material, MaterialStatus.DELETE_REQUESTED);
+
+        decidePendingRequest(material, ReviewDecision.APPROVED, currentUser, null);
+        // снимаем с сайта и возвращаем админу на правку; slug сохраняем
+        material.setPublishedAt(null);
+        material.setMaterialStatus(MaterialStatus.DRAFT);
+        return materialMapper.toResponse(materialRepository.save(material));
+    }
+
+    @Transactional
+    @Override
+    public MaterialResponse rejectDeletion(UUID materialId, ReviewReasonRequest request) {
+        User currentUser = currentUserService.getCurrentUser();
+        requireSuperAdmin(currentUser);
+        Material material = findVisible(materialId, currentUser);
+        requireStatus(material, MaterialStatus.DELETE_REQUESTED);
+
+        decidePendingRequest(material, ReviewDecision.REJECTED, currentUser, request.reason());
+        material.setMaterialStatus(MaterialStatus.PUBLISHED);
+        return materialMapper.toResponse(materialRepository.save(material));
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public ReviewRequestResponse getLastReviewRequest(UUID materialId) {
+        User currentUser = currentUserService.getCurrentUser();
+        findVisible(materialId, currentUser);
+        return reviewRequestRepository.findFirstByMaterialIdOrderByRequestedAtDesc(materialId)
+                .map(reviewRequestMapper::toResponse)
+                .orElseThrow(() -> new NotFoundException("No review requests for material: " + materialId));
+    }
+
+    // ---------- доступ ----------
+
+    // админ видит только свои материалы, чужой выглядит как несуществующий (404)
+    private Material findVisible(UUID materialId, User user) {
+        Material material = materialRepository.findByIdAndEnabledTrue(materialId)
+                .orElseThrow(() -> new NotFoundException("Material Not Found: " + materialId));
+        if (!isSuperAdmin(user) && !isOwner(material, user)) {
+            throw new NotFoundException("Material Not Found: " + materialId);
+        }
+        return material;
+    }
+
+    private boolean isSuperAdmin(User user) {
+        return user.getRole() == Role.SUPERADMIN;
+    }
+
+    private boolean isOwner(Material material, User user) {
+        return material.getCreatedBy() != null && material.getCreatedBy().getId().equals(user.getId());
+    }
+
+    private void requireSuperAdmin(User user) {
+        if (!isSuperAdmin(user)) {
+            throw new AccessDeniedException("Only superadmin can do this");
+        }
+    }
+
+    private boolean isOwnerEditableStatus(MaterialStatus status) {
+        return status == MaterialStatus.DRAFT || status == MaterialStatus.REJECTED;
+    }
+
+    // владелец правит DRAFT и REJECTED; суперадмин правит только PENDING_REVIEW
+    private void requireEditable(Material material, User user) {
+        MaterialStatus status = material.getMaterialStatus();
+        boolean byOwner = isOwner(material, user) && isOwnerEditableStatus(status);
+        boolean bySuperAdmin = isSuperAdmin(user) && status == MaterialStatus.PENDING_REVIEW;
+        if (!byOwner && !bySuperAdmin) {
+            throw new ConflictException("Material cannot be edited in status: " + status);
+        }
+    }
+
+    private void requireStatus(Material material, MaterialStatus expected) {
+        if (material.getMaterialStatus() != expected) {
+            throw new ConflictException(
+                    "Material must be in status " + expected + ", current: " + material.getMaterialStatus());
+        }
+    }
+
+    // ---------- запросы на проверку ----------
+
+    private void createPendingRequest(Material material, ReviewRequestType type, User user, String reason) {
+        if (reviewRequestRepository.findByMaterialIdAndDecision(material.getId(), ReviewDecision.PENDING).isPresent()) {
+            throw new ConflictException("Material already has a pending review request");
+        }
+        ReviewRequest request = new ReviewRequest();
+        request.setMaterial(material);
+        request.setRequestType(type);
+        request.setRequestedBy(user);
+        request.setRequestReason(reason);
+        reviewRequestRepository.save(request);
+    }
+
+    private void decidePendingRequest(Material material, ReviewDecision decision, User user, String comment) {
+        ReviewRequest request = reviewRequestRepository
+                .findByMaterialIdAndDecision(material.getId(), ReviewDecision.PENDING)
+                .orElseThrow(() -> new ConflictException("No pending review request for this material"));
+        request.setDecision(decision);
+        request.setDecidedBy(user);
+        request.setDecisionComment(comment);
+        request.setDecidedAt(Instant.now());
+        reviewRequestRepository.save(request);
+    }
+
+    // ---------- справочники и переводы ----------
+
+    private void checkOriginalLanguageExists(String code) {
+        if (!languageRepository.existsById(code)) {
+            throw new NotFoundException("Language Code Not Found: " + code);
+        }
+    }
+
+    private void checkNoDuplicateLanguages(List<MaterialTranslationInput> inputs) {
+        Set<String> codes = new HashSet<>();
+        for (MaterialTranslationInput input : inputs) {
+            if (!codes.add(input.languageCode())) {
+                throw new BadRequestException("Duplicate translation language: " + input.languageCode());
+            }
+        }
+    }
+
+    // тип, страна и категории (то, что выбирается из справочников)
+    private void applyReferences(Material material, MaterialSaveRequest request) {
+        MaterialType type = materialTypeRepository.findById(request.materialTypeId())
+                .orElseThrow(() -> new NotFoundException("Material Type Not Found: " + request.materialTypeId()));
+        Country country = null;
+        if (request.countryId() != null) {
+            country = countryRepository.findById(request.countryId())
+                    .orElseThrow(() -> new NotFoundException("Country not found: " + request.countryId()));
+        }
         Set<Category> categories = EntityUtils.findAllByIdsOrThrow(
-                request.getCategoryIds(),
+                request.categoryIds(),
                 categoryRepository::findAllById,
                 Category::getId,
                 "Categories"
         );
-
-        Set<Author> authors = EntityUtils.findAllByIdsOrThrow(
-                request.getAuthorIds(),
-                authorRepository::findAllById,
-                Author::getId,
-                "Authors"
-        );
-        User currentUser = currentUserService.getCurrentUser();
-
-        Material material = materialMapper.toEntity(request);
-        material.setMaterialType(materialType);
-        material.setCreatedBy(currentUser);
-        material.setMaterialStatus(MaterialStatus.DRAFT);
-        material.setCategories(categories);
-        material.setAuthors(authors);
+        material.setMaterialType(type);
         material.setCountry(country);
-        material.setCreatedAt(Instant.now());
-        Material savedMaterial = materialRepository.save(material);
-        return materialMapper.toResponse(savedMaterial);
-    }
-    @Override
-    public MaterialResponse getMaterialById(UUID materialId){
-        Material material = materialRepository.findById(materialId)
-                .orElseThrow(() -> new NotFoundException("Material Not Found: " + materialId));
-        if(!material.isEnabled()){ throw new NotFoundException("Material Not Found " + materialId);}
-        User currentUser = currentUserService.getCurrentUser();
-        if(material.getCreatedBy().getId() != currentUser.getId()){
-            throw new BadRequestException("You're not allowed to view that material");
-        }
-        return materialMapper.toResponse(material);
-    }
-    @Transactional
-    @Override
-    public MaterialResponse updateMaterial(UUID materialId, MaterialUpdateRequest request){
-        Material material = materialRepository.findById(materialId)
-                .orElseThrow(() -> new NotFoundException("Material Not Found: " + materialId));
-        if(material.getMaterialStatus() != MaterialStatus.DRAFT && material.getMaterialStatus() != MaterialStatus.CHANGES_REQUESTED){
-            throw new BadRequestException("Material cannot be edited in status: " + material.getMaterialStatus());
-        }
-        if(!material.isEnabled()){throw new NotFoundException("Material Not Found " + materialId);}
-        User currentUser = currentUserService.getCurrentUser();
-        if(material.getCreatedBy().getId() != currentUser.getId()){
-            throw new BadRequestException("You're Not Allowed to Edit this material");
-        }
-        materialMapper.updateMaterial(request, material);
-        Material saved = materialRepository.save(material);
-        return materialMapper.toResponse(saved);
-    }
-    @Transactional
-    @Override
-    public void deleteMaterialById(UUID materialId) {
-        Material material = materialRepository.findById(materialId)
-                .orElseThrow(() -> new NotFoundException("Material Not Found " + materialId));
-        if(material.getMaterialStatus() != MaterialStatus.DRAFT && material.getMaterialStatus() != MaterialStatus.CHANGES_REQUESTED && material.getMaterialStatus() != MaterialStatus.REJECTED){
-            throw new BadRequestException("Material cannot be edited in status: " + material.getMaterialStatus());
-        }
-        if(material.isEnabled()){ throw new NotFoundException("This material id deleted already " + material.isEnabled());}
-        material.setEnabled(false);
-
-    }
-    @Transactional
-    @Override
-    public MaterialResponse submitMaterial(UUID materialId) {
-        Material material = materialRepository.findById(materialId)
-                .orElseThrow(() -> new NotFoundException("Material Not Found: " + materialId));
-        if(material.getMaterialStatus() != MaterialStatus.DRAFT && material.getMaterialStatus() != MaterialStatus.CHANGES_REQUESTED){
-            throw new BadRequestException("Material cannot be submitted in that status" + material.getMaterialStatus());
-        }
-        User currentUser = currentUserService.getCurrentUser();
-        if(material.getCreatedBy().getId() != currentUser.getId()){
-            throw new BadRequestException("You're Not Allowed to submit this material");
-        }
-        List<MaterialFile> files = materialFileRepository.findMaterialFileByMaterialId(materialId);
-        boolean hasCover = files.stream()
-                        .anyMatch(file -> file.getFileRole() == FileRole.COVER);
-        boolean hasPrimary = files.stream()
-                        .anyMatch(file -> file.getFileRole() == FileRole.PRIMARY);
-        if(!hasCover || !hasPrimary){ throw new BadRequestException("Material cover and material primary file needed for submitting");}
-        material.setMaterialStatus(MaterialStatus.IN_REVIEW);
-        Material saved = materialRepository.save(material);
-        return materialMapper.toResponse(saved);
+        material.setCategories(categories);
     }
 
-    @Transactional
-    @Override
-    public void publishMaterial(UUID materialId) {
-        Material material = materialRepository.findById(materialId)
-                .orElseThrow(() -> new NotFoundException("Material Not Found: " + materialId));
-        if(!material.isEnabled()){throw new NotFoundException("Mateial Not Found "  +materialId);}
-        if(material.getMaterialStatus() != MaterialStatus.APPROVED){
-            throw new BadRequestException("Material Status must be approved: " + material.getMaterialStatus());
-        }
-        if(material.getOriginalTitle() == null && material.getOriginalDescription() == null && material.getOriginalLanguageCode() == null){
-            throw new BadRequestException("Null Datas");
-        }
-        List<MaterialTranslation> translations = materialTranslationRepository.findAllByMaterialId(materialId);
-        Set<String> codes = new HashSet<>();
-        for (MaterialTranslation translation : translations) {
-            codes.add(translation.getLanguage().getCode());
-        }
-        List<String> requiredCodes = new ArrayList<>(List.of("ky", "ru", "en"));
-            for (String requiredCode : requiredCodes) {
-                if(!codes.contains(requiredCode))
-                    throw new BadRequestException("Need Translations for language: " + requiredCode);
-                }
-            String enTitle = "";
-            if(material.getOriginalLanguageCode().equals("en")){
-                enTitle = material.getOriginalTitle();
-            }else{
-                for (MaterialTranslation translation : translations) {
-                    translation.getLanguage().getCode().equals("en");
-                    enTitle = translation.getTitle();
-                }
+    // приводит версии материала к списку из запроса: меняет, добавляет, удаляет лишние
+    private void syncTranslations(Material material, List<MaterialTranslationInput> inputs) {
+        Set<String> codes = inputs.stream().map(MaterialTranslationInput::languageCode).collect(Collectors.toSet());
+
+        Map<String, Language> languages = languageRepository.findAllById(codes).stream()
+                .collect(Collectors.toMap(Language::getCode, Function.identity()));
+        for (String code : codes) {
+            if (!languages.containsKey(code)) {
+                throw new NotFoundException("Language Code Not Found: " + code);
             }
-        String slug = slugService.generateUniqueSlug(enTitle);
-            material.setSlug(slug);
-            material.setPublishedAt(Instant.now());
-            materialRepository.save(material);
+        }
+
+        List<MaterialTranslation> toRemove = material.getTranslations().stream()
+                .filter(t -> !codes.contains(t.getLanguage().getCode()))
+                .toList();
+        translationRepository.deleteAll(toRemove);
+        material.getTranslations().removeAll(toRemove);
+
+        Map<String, MaterialTranslation> existing = material.getTranslations().stream()
+                .collect(Collectors.toMap(t -> t.getLanguage().getCode(), Function.identity()));
+
+        for (MaterialTranslationInput input : inputs) {
+            MaterialTranslation translation = existing.get(input.languageCode());
+            if (translation == null) {
+                translation = translationMapper.toEntity(input);
+                translation.setMaterial(material);
+                translation.setLanguage(languages.get(input.languageCode()));
+                translation = translationRepository.save(translation);
+                material.getTranslations().add(translation);
+            } else {
+                translationMapper.updateEntity(input, translation);
             }
+        }
+    }
 
-    @Override
-    @Transactional
-    public Page<MaterialResponse> getMaterials(
-            MaterialFilterRequest filters,
-            int page,
-            int size
-    ) {
-        if (page < 0) {
-            throw new BadRequestException("Page cannot be negative");
+    private MaterialTranslation findTranslation(Material material, String code) {
+        return material.getTranslations().stream()
+                .filter(t -> t.getLanguage().getCode().equals(code))
+                .findFirst()
+                .orElseThrow(() -> new BadRequestException("Need translation for language: " + code));
+    }
+
+    // ---------- проверка полноты ----------
+
+    // все проблемы собираем в одно сообщение, чтобы админ исправил всё за раз
+    private void validateReadyForReview(Material material) {
+        List<String> problems = new ArrayList<>();
+
+        if (isBlank(material.getSource())) problems.add("source");
+        if (isBlank(material.getRightsHolder())) problems.add("rightsHolder");
+        if (isBlank(material.getYearOrPeriod())) problems.add("yearOrPeriod");
+        if (material.getCountry() == null) problems.add("country");
+        if (material.getCategories().isEmpty()) problems.add("category");
+
+        Map<String, MaterialTranslation> byCode = material.getTranslations().stream()
+                .collect(Collectors.toMap(t -> t.getLanguage().getCode(), Function.identity()));
+
+        for (String code : REQUIRED_LANGUAGES) {
+            MaterialTranslation t = byCode.get(code);
+            if (t == null) {
+                problems.add("translation " + code);
+                continue;
+            }
+            if (isBlank(t.getTitle())) problems.add(code + ": title");
+            if (isBlank(t.getDescription())) problems.add(code + ": description");
+            if (isBlank(t.getKeywords())) problems.add(code + ": keywords");
+            if (isBlank(t.getAuthorName())) problems.add(code + ": authorName");
+            if (isBlank(t.getPlaceOfOrigin())) problems.add(code + ": placeOfOrigin");
         }
 
-        if (size < 1 || size > 100) {
-            throw new BadRequestException("Size must be between 1 and 100");
+        // slug строится из английского названия
+        MaterialTranslation en = byCode.get("en");
+        if (en != null && !isBlank(en.getTitle())
+                && !en.getTitle().toLowerCase(Locale.ROOT).matches(".*[a-z0-9].*")) {
+            problems.add("en: title must contain latin letters or digits");
         }
 
-        if (filters != null
-                && filters.getYearFrom() != null
-                && filters.getYearTo() != null
-                && filters.getYearFrom() > filters.getYearTo()) {
-            throw new BadRequestException("yearFrom cannot exceed yearTo");
+        if (!REQUIRED_LANGUAGES.contains(material.getOriginalLanguageCode())) {
+            if (isBlank(material.getOriginalTitle())) problems.add("originalTitle");
+            if (isBlank(material.getOriginalDescription())) problems.add("originalDescription");
         }
 
-        Pageable pageable = PageRequest.of(
-                page,
-                size,
-                Sort.by(Sort.Direction.DESC, "createdAt")
-        );
+        if (!problems.isEmpty()) {
+            throw new BadRequestException("Fill in required fields: " + String.join(", ", problems));
+        }
+    }
 
-        Specification<Material> spec =
-                MaterialSpecification.withFilters(filters);
-
-        Page<Material> materials =
-                materialRepository.findAll(spec, pageable);
-
-        return materials.map(materialMapper::toResponse);
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 }
-
-
-
-
-

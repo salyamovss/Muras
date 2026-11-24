@@ -7,11 +7,21 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
+import java.util.Optional;
 import java.util.List;
 import java.util.UUID;
 
 public interface MaterialRepository extends JpaRepository<Material, UUID>, JpaSpecificationExecutor<Material> {
+
     boolean existsBySlug(String slug);
-    Page<Material> findByMaterialStatusAndEnabledTrue(MaterialStatus status, Pageable pageable);
+
     boolean existsByCategories_Id(UUID categoryId);
+
+    Page<Material> findByMaterialStatusAndEnabledTrue(MaterialStatus status, Pageable pageable);
+
+    // материал, не удалённый мягким удалением
+    Optional<Material> findByIdAndEnabledTrue(UUID id);
+
+    // публичная страница материала
+    Optional<Material> findBySlugAndMaterialStatusInAndEnabledTrue(String slug, List<MaterialStatus> statuses);
 }

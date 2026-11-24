@@ -1,20 +1,40 @@
 package com.library.muras.catalog.service;
 
-import com.library.muras.catalog.dto.requests.MaterialCreateRequest;
-import com.library.muras.catalog.dto.requests.MaterialFilterRequest;
-import com.library.muras.catalog.dto.requests.MaterialUpdateRequest;
+import com.library.muras.catalog.dto.requests.MaterialSaveRequest;
+import com.library.muras.catalog.dto.requests.ReviewReasonRequest;
 import com.library.muras.catalog.dto.response.MaterialResponse;
-import org.springframework.data.domain.Page;
+import com.library.muras.catalog.dto.response.ReviewRequestResponse;
 
-import java.util.List;
 import java.util.UUID;
 
 public interface MaterialService {
-    MaterialResponse createMaterial(MaterialCreateRequest request);
+
+    MaterialResponse createMaterial(MaterialSaveRequest request);
+
+    MaterialResponse updateMaterial(UUID materialId, MaterialSaveRequest request);
+
     MaterialResponse getMaterialById(UUID materialId);
-    MaterialResponse updateMaterial(UUID materialId, MaterialUpdateRequest request);
-    void deleteMaterialById(UUID id);
-    MaterialResponse submitMaterial(UUID materialId);
-    void publishMaterial(UUID materialId);
-    Page<MaterialResponse> getMaterials(MaterialFilterRequest request, int page, int size);
+
+    void deleteMaterial(UUID materialId);
+
+    // DRAFT, REJECTED -> PENDING_REVIEW
+    MaterialResponse submitForReview(UUID materialId);
+
+    // PENDING_REVIEW -> PUBLISHED
+    MaterialResponse approveAndPublish(UUID materialId);
+
+    // PENDING_REVIEW -> REJECTED
+    MaterialResponse rejectPublication(UUID materialId, ReviewReasonRequest request);
+
+    // PUBLISHED -> DELETE_REQUESTED
+    MaterialResponse requestDeletion(UUID materialId, ReviewReasonRequest request);
+
+    // DELETE_REQUESTED -> DRAFT
+    MaterialResponse approveDeletion(UUID materialId);
+
+    // DELETE_REQUESTED -> PUBLISHED
+    MaterialResponse rejectDeletion(UUID materialId, ReviewReasonRequest request);
+
+    // последний запрос на проверку: из него админ берёт причину отказа
+    ReviewRequestResponse getLastReviewRequest(UUID materialId);
 }

@@ -1,0 +1,177 @@
+databaseChangeLog:
+
+  - changeSet:
+      id: 031-1-migrate-material-statuses
+      author: Symbat
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: >
+              UPDATE materials SET material_status = 'PENDING_REVIEW'
+              WHERE material_status IN ('IN_REVIEW', 'APPROVED');
+              UPDATE materials SET material_status = 'REJECTED'
+              WHERE material_status = 'CHANGES_REQUESTED';
+
+  - changeSet:
+      id: 031-2-materials-year-to-year-or-period
+      author: Symbat
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - addColumn:
+            tableName: materials
+            columns:
+              - column:
+                  name: year_or_period
+                  type: varchar(100)
+        - sql:
+            sql: UPDATE materials SET year_or_period = CAST(year AS varchar) WHERE year IS NOT NULL;
+        - dropColumn:
+            tableName: materials
+            columnName: year
+
+  - changeSet:
+      id: 031-3-materials-original-nullable
+      author: Symbat
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - dropNotNullConstraint:
+            tableName: materials
+            columnName: original_title
+            columnDataType: varchar(255)
+        - dropNotNullConstraint:
+            tableName: materials
+            columnName: original_description
+            columnDataType: text
+
+  - changeSet:
+      id: 031-4-materials-add-updated-at
+      author: Symbat
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - addColumn:
+            tableName: materials
+            columns:
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: 031-5-material-translations-new-columns
+      author: Symbat
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - addColumn:
+            tableName: material_translations
+            columns:
+              - column:
+                  name: keywords
+                  type: varchar(500)
+              - column:
+                  name: author_name
+                  type: varchar(255)
+              - column:
+                  name: place_of_origin
+                  type: varchar(255)
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: 031-6-create-review-requests-table
+      author: Symbat
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - createTable:
+            tableName: review_requests
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: material_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: request_type
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: requested_by_user_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: request_reason
+                  type: text
+              - column:
+                  name: decision
+                  type: varchar(20)
+                  defaultValue: PENDING
+                  constraints:
+                    nullable: false
+              - column:
+                  name: decided_by_user_id
+                  type: uuid
+              - column:
+                  name: decision_comment
+                  type: text
+              - column:
+                  name: requested_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+              - column:
+                  name: decided_at
+                  type: TIMESTAMP WITH TIME ZONE
+        - addForeignKeyConstraint:
+            constraintName: fk_review_requests_material
+            baseTableName: review_requests
+            baseColumnNames: material_id
+            referencedTableName: materials
+            referencedColumnNames: id
+        - addForeignKeyConstraint:
+            constraintName: fk_review_requests_requested_by
+            baseTableName: review_requests
+            baseColumnNames: requested_by_user_id
+            referencedTableName: users
+            referencedColumnNames: id
+        - addForeignKeyConstraint:
+            constraintName: fk_review_requests_decided_by
+            baseTableName: review_requests
+            baseColumnNames: decided_by_user_id
+            referencedTableName: users
+            referencedColumnNames: id
+        - createIndex:
+            indexName: idx_review_requests_material
+            tableName: review_requests
+            columns:
+              - column:
+                  name: material_id
+        - sql:
+            sql: >
+              CREATE UNIQUE INDEX uk_review_requests_one_pending
+              ON review_requests (material_id) WHERE decision = 'PENDING';

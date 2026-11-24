@@ -1,6 +1,6 @@
 package com.library.muras.catalog.dto.requests;
 
-
+import com.library.muras.catalog.enums.MaterialStatus;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -14,11 +14,9 @@ public class MaterialFilterRequest {
 
     private UUID countryId;
 
-    private UUID authorId;
-
     private UUID categoryId;
 
-    private Integer yearFrom;
+    private String search;
 
-    private Integer yearTo;
+    private MaterialStatus status;
 }
