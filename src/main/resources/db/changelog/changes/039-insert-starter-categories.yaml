@@ -1,0 +1,46 @@
+databaseChangeLog:
+  # Стартовые категории, чтобы на новой установке можно было сразу отправлять материалы.
+  # Суперадмин может их переименовать или скрыть в справочниках.
+  - changeSet:
+      id: 039-insert-starter-categories
+      author: Symbat
+      preConditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO categories (id, slug, visible) VALUES
+                ('40000000-0000-4000-8000-000000000001', 'ornaments', true),
+                ('40000000-0000-4000-8000-000000000002', 'traditional-crafts', true),
+                ('40000000-0000-4000-8000-000000000003', 'oral-tradition', true),
+                ('40000000-0000-4000-8000-000000000004', 'music', true),
+                ('40000000-0000-4000-8000-000000000005', 'felt-craft', true),
+                ('40000000-0000-4000-8000-000000000006', 'traditional-knowledge', true)
+              ON CONFLICT (slug) DO NOTHING;
+
+              INSERT INTO category_translations (category_id, language_code, name)
+              SELECT c.id, v.language_code, v.name
+              FROM (VALUES
+                ('ornaments', 'ky', 'Оймо-чиймелер'),
+                ('ornaments', 'ru', 'Орнаменты'),
+                ('ornaments', 'en', 'Ornaments'),
+                ('traditional-crafts', 'ky', 'Салттуу кол өнөрчүлүк'),
+                ('traditional-crafts', 'ru', 'Традиционные ремёсла'),
+                ('traditional-crafts', 'en', 'Traditional crafts'),
+                ('oral-tradition', 'ky', 'Оозеки чыгармачылык'),
+                ('oral-tradition', 'ru', 'Устная традиция'),
+                ('oral-tradition', 'en', 'Oral tradition'),
+                ('music', 'ky', 'Музыка'),
+                ('music', 'ru', 'Музыка'),
+                ('music', 'en', 'Music'),
+                ('felt-craft', 'ky', 'Кийиз өнөрү'),
+                ('felt-craft', 'ru', 'Войлочное искусство'),
+                ('felt-craft', 'en', 'Felt craft'),
+                ('traditional-knowledge', 'ky', 'Салттуу билимдер'),
+                ('traditional-knowledge', 'ru', 'Традиционные знания'),
+                ('traditional-knowledge', 'en', 'Traditional knowledge')
+              ) AS v(slug, language_code, name)
+              JOIN categories c ON c.slug = v.slug
+              ON CONFLICT (category_id, language_code) DO NOTHING;

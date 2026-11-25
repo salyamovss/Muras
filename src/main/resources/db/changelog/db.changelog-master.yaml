@@ -75,3 +75,5 @@ databaseChangeLog:
       file: db/changelog/changes/037-material-full-text-search.yaml
   - include:
       file: db/changelog/changes/038-material-country-optional-for-draft.yaml
+  - include:
+      file: db/changelog/changes/039-insert-starter-categories.yaml
