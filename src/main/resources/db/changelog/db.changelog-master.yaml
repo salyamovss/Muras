@@ -63,3 +63,5 @@ databaseChangeLog:
       file: db/changelog/changes/031-material-review-workflow.yaml
   - include:
       file: db/changelog/changes/032-create-original-languages-table.yaml
+  - include:
+      file: db/changelog/changes/033-reference-tables-visibility-and-translations.yaml

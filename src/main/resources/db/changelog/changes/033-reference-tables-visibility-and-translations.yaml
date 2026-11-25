@@ -1,0 +1,185 @@
+databaseChangeLog:
+  - changeSet:
+      id: 033-1-countries-visibility-and-default
+      author: Symbat
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - addColumn:
+            tableName: countries
+            columns:
+              - column:
+                  name: visible
+                  type: boolean
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+              - column:
+                  name: is_default
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: countries
+            columnNames: code
+            constraintName: uk_countries_code
+        - sql:
+            sql: UPDATE countries SET is_default = true WHERE code = 'KGZ';
+        # страна по умолчанию может быть только одна
+        - sql:
+            sql: CREATE UNIQUE INDEX uk_countries_single_default ON countries (is_default) WHERE is_default;
+
+  - changeSet:
+      id: 033-2-create-country-translations
+      author: Symbat
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - createTable:
+            tableName: country_translations
+            columns:
+              - column:
+                  name: country_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_country_translations_country
+                    references: countries(id)
+                    deleteCascade: true
+              - column:
+                  name: language_code
+                  type: varchar(2)
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_country_translations_language
+                    references: languages(code)
+              - column:
+                  name: name
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: country_translations
+            columnNames: country_id, language_code
+            constraintName: pk_country_translations
+        - sql:
+            sql: >
+              INSERT INTO country_translations (country_id, language_code, name)
+              SELECT c.id, t.language_code, t.name
+              FROM countries c
+              JOIN (VALUES
+                ('KGZ', 'ky', 'Кыргызстан'), ('KGZ', 'ru', 'Кыргызстан'), ('KGZ', 'en', 'Kyrgyzstan'),
+                ('KAZ', 'ky', 'Казакстан'), ('KAZ', 'ru', 'Казахстан'), ('KAZ', 'en', 'Kazakhstan'),
+                ('UZB', 'ky', 'Өзбекстан'), ('UZB', 'ru', 'Узбекистан'), ('UZB', 'en', 'Uzbekistan'),
+                ('TJK', 'ky', 'Тажикстан'), ('TJK', 'ru', 'Таджикистан'), ('TJK', 'en', 'Tajikistan'),
+                ('TKM', 'ky', 'Түркмөнстан'), ('TKM', 'ru', 'Туркменистан'), ('TKM', 'en', 'Turkmenistan')
+              ) AS t(code, language_code, name) ON t.code = c.code;
+        - sql:
+            sql: >
+              INSERT INTO country_translations (country_id, language_code, name)
+              SELECT c.id, l.code, c.name
+              FROM countries c CROSS JOIN languages l
+              ON CONFLICT DO NOTHING;
+        - dropColumn:
+            tableName: countries
+            columnName: name
+
+  - changeSet:
+      id: 033-3-original-languages-visibility-and-translations
+      author: Symbat
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - addColumn:
+            tableName: original_languages
+            columns:
+              - column:
+                  name: visible
+                  type: boolean
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+        - createTable:
+            tableName: original_language_translations
+            columns:
+              - column:
+                  name: original_language_code
+                  type: varchar(30)
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_original_language_translations_original_language
+                    references: original_languages(code)
+                    deleteCascade: true
+              - column:
+                  name: language_code
+                  type: varchar(2)
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_original_language_translations_language
+                    references: languages(code)
+              - column:
+                  name: name
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: original_language_translations
+            columnNames: original_language_code, language_code
+            constraintName: pk_original_language_translations
+        - sql:
+            sql: >
+              INSERT INTO original_language_translations (original_language_code, language_code, name)
+              SELECT t.code, t.language_code, t.name
+              FROM (VALUES
+                ('ky', 'ky', 'Кыргыз тили'), ('ky', 'ru', 'Кыргызский'), ('ky', 'en', 'Kyrgyz'),
+                ('ru', 'ky', 'Орус тили'), ('ru', 'ru', 'Русский'), ('ru', 'en', 'Russian'),
+                ('en', 'ky', 'Англис тили'), ('en', 'ru', 'Английский'), ('en', 'en', 'English')
+              ) AS t(code, language_code, name)
+              JOIN original_languages o ON o.code = t.code;
+        - sql:
+            sql: >
+              INSERT INTO original_language_translations (original_language_code, language_code, name)
+              SELECT o.code, l.code, o.name
+              FROM original_languages o CROSS JOIN languages l
+              ON CONFLICT DO NOTHING;
+        - dropColumn:
+            tableName: original_languages
+            columnName: name
+
+  - changeSet:
+      id: 033-4-categories-visibility
+      author: Symbat
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - addColumn:
+            tableName: categories
+            columns:
+              - column:
+                  name: visible
+                  type: boolean
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: categories
+            columnNames: slug
+            constraintName: uk_categories_slug
+        # переводы теперь просто коллекция с ключом (категория, язык)
+        - dropUniqueConstraint:
+            tableName: category_translations
+            constraintName: uk_category_language
+        - dropPrimaryKey:
+            tableName: category_translations
+        - dropColumn:
+            tableName: category_translations
+            columnName: id
+        - addPrimaryKey:
+            tableName: category_translations
+            columnNames: category_id, language_code
+            constraintName: pk_category_translations

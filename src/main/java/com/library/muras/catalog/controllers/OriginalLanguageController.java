@@ -2,6 +2,7 @@ package com.library.muras.catalog.controllers;
 
 import com.library.muras.catalog.dto.requests.OriginalLanguageCreateRequest;
 import com.library.muras.catalog.dto.requests.OriginalLanguageUpdateRequest;
+import com.library.muras.catalog.dto.requests.VisibilityRequest;
 import com.library.muras.catalog.dto.response.OriginalLanguageResponse;
 import com.library.muras.catalog.service.OriginalLanguageService;
 import jakarta.validation.Valid;
@@ -12,7 +13,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-// справочник языков оригинала: читать могут все, менять только суперадмин (см. SecurityConfig)
 @RestController
 @RequestMapping("/api/v1/original-languages")
 @RequiredArgsConstructor
@@ -20,8 +20,13 @@ public class OriginalLanguageController {
     private final OriginalLanguageService originalLanguageService;
 
     @GetMapping
-    public ResponseEntity<List<OriginalLanguageResponse>> getAll() {
-        return ResponseEntity.ok(originalLanguageService.getAll());
+    public ResponseEntity<List<OriginalLanguageResponse>> search(@RequestParam(required = false) String search) {
+        return ResponseEntity.ok(originalLanguageService.search(search));
+    }
+
+    @GetMapping("/{code}")
+    public ResponseEntity<OriginalLanguageResponse> getByCode(@PathVariable("code") String code) {
+        return ResponseEntity.ok(originalLanguageService.getByCode(code));
     }
 
     @PostMapping
@@ -33,6 +38,12 @@ public class OriginalLanguageController {
     public ResponseEntity<OriginalLanguageResponse> update(@PathVariable("code") String code,
                                                            @Valid @RequestBody OriginalLanguageUpdateRequest request) {
         return ResponseEntity.ok(originalLanguageService.update(code, request));
+    }
+
+    @PatchMapping("/{code}/visibility")
+    public ResponseEntity<OriginalLanguageResponse> setVisibility(@PathVariable("code") String code,
+                                                                  @Valid @RequestBody VisibilityRequest request) {
+        return ResponseEntity.ok(originalLanguageService.setVisible(code, request.visible()));
     }
 
     @DeleteMapping("/{code}")

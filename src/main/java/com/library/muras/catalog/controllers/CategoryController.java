@@ -1,16 +1,16 @@
 package com.library.muras.catalog.controllers;
 
-import com.library.muras.catalog.dto.requests.CategoryCreateRequest;
-import com.library.muras.catalog.dto.requests.MaterialFilterRequest;
+import com.library.muras.catalog.dto.requests.CategorySaveRequest;
+import com.library.muras.catalog.dto.requests.VisibilityRequest;
 import com.library.muras.catalog.dto.response.CategoryResponse;
 import com.library.muras.catalog.service.CategoryService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -19,26 +19,36 @@ import java.util.UUID;
 public class CategoryController {
     private final CategoryService categoryService;
 
-    @PostMapping
-    public ResponseEntity<CategoryResponse> createCategory(@Valid @RequestBody CategoryCreateRequest request){
-        CategoryResponse saved = categoryService.createCategory(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(saved);
-    }
-    @GetMapping("/{id}")
-    public ResponseEntity<CategoryResponse> getCategoryById(@PathVariable("id") UUID categoryId){
-        CategoryResponse response = categoryService.getCategoryById(categoryId);
-        return ResponseEntity.ok(response);
-    }
     @GetMapping
-    public ResponseEntity<Page<CategoryResponse>> getCategories(@ModelAttribute MaterialFilterRequest request,
-                                                                @RequestParam(defaultValue = "0") int page,
-                                                                @RequestParam(defaultValue = "10") int size){
-        Page<CategoryResponse> pages = categoryService.getCategories(page, size);
-        return ResponseEntity.ok(pages);
+    public ResponseEntity<List<CategoryResponse>> search(@RequestParam(required = false) String search) {
+        return ResponseEntity.ok(categoryService.search(search));
     }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<CategoryResponse> getById(@PathVariable("id") UUID id) {
+        return ResponseEntity.ok(categoryService.getById(id));
+    }
+
+    @PostMapping
+    public ResponseEntity<CategoryResponse> create(@Valid @RequestBody CategorySaveRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(categoryService.create(request));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<CategoryResponse> update(@PathVariable("id") UUID id,
+                                                   @Valid @RequestBody CategorySaveRequest request) {
+        return ResponseEntity.ok(categoryService.update(id, request));
+    }
+
+    @PatchMapping("/{id}/visibility")
+    public ResponseEntity<CategoryResponse> setVisibility(@PathVariable("id") UUID id,
+                                                          @Valid @RequestBody VisibilityRequest request) {
+        return ResponseEntity.ok(categoryService.setVisible(id, request.visible()));
+    }
+
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteCategory(@PathVariable("id") UUID categoryId){
-        categoryService.deleteCategory(categoryId);
+    public ResponseEntity<Void> delete(@PathVariable("id") UUID id) {
+        categoryService.delete(id);
         return ResponseEntity.noContent().build();
     }
 }
