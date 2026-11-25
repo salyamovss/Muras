@@ -141,6 +141,16 @@ class MaterialSearchIntegrationTest {
         assertThat(indexed).isEqualTo(1);
     }
 
+    @Test
+    void starterCategoriesHaveAllLanguages() {
+        Integer names = jdbc.queryForObject("""
+                SELECT count(*) FROM category_translations ct JOIN categories c ON c.id = ct.category_id
+                WHERE c.slug IN ('ornaments', 'traditional-crafts', 'oral-tradition', 'music',
+                                 'felt-craft', 'traditional-knowledge')
+                """, Integer.class);
+        assertThat(names).isEqualTo(18);
+    }
+
     private List<String> publicSearch(String search) {
         Specification<Material> spec = MaterialSpecification.isPublished()
                 .and(MaterialSpecification.matchesSearch(search))
