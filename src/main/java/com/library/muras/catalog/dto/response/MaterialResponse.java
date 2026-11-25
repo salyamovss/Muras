@@ -24,6 +24,7 @@ public record MaterialResponse(
         String yearOrPeriod,
         Set<UUID> categoryIds,
         List<MaterialTranslationResponse> translations,
+        List<MaterialFileResponse> files,
         UUID createdById,
         String createdByUsername,
         Instant publishedAt,

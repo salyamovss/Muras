@@ -11,11 +11,9 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-// используется и для создания, и для правки черновика (полное состояние материала)
+// используется и для создания, и для правки черновика (полное состояние материала).
+// Тип материала не передаётся: он ставится по формату основного файла
 public record MaterialSaveRequest(
-        @NotNull
-        UUID materialTypeId,
-
         @NotNull
         AccessType accessType,
 

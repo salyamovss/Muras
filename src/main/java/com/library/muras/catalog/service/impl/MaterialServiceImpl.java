@@ -1,7 +1,6 @@
 package com.library.muras.catalog.service.impl;
 
 import com.library.muras.auth.dal.entity.User;
-import com.library.muras.auth.dal.enums.Role;
 import com.library.muras.auth.service.impl.CurrentUserService;
 import com.library.muras.catalog.dto.requests.MaterialSaveRequest;
 import com.library.muras.catalog.dto.requests.MaterialTranslationInput;
@@ -13,8 +12,8 @@ import com.library.muras.catalog.entity.Country;
 import com.library.muras.catalog.entity.Language;
 import com.library.muras.catalog.entity.Material;
 import com.library.muras.catalog.entity.MaterialTranslation;
-import com.library.muras.catalog.entity.MaterialType;
 import com.library.muras.catalog.entity.ReviewRequest;
+import com.library.muras.catalog.enums.FileRole;
 import com.library.muras.catalog.enums.MaterialStatus;
 import com.library.muras.catalog.enums.ReviewDecision;
 import com.library.muras.catalog.enums.ReviewRequestType;
@@ -29,15 +28,14 @@ import com.library.muras.catalog.repository.CountryRepository;
 import com.library.muras.catalog.repository.LanguageRepository;
 import com.library.muras.catalog.repository.MaterialRepository;
 import com.library.muras.catalog.repository.MaterialTranslationRepository;
-import com.library.muras.catalog.repository.MaterialTypeRepository;
 import com.library.muras.catalog.repository.OriginalLanguageRepository;
 import com.library.muras.catalog.repository.ReviewRequestRepository;
+import com.library.muras.catalog.service.MaterialAccess;
 import com.library.muras.catalog.service.MaterialService;
 import com.library.muras.catalog.service.OriginalLanguageService;
 import com.library.muras.common.EntityUtils;
 import com.library.muras.common.SlugService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -62,7 +60,6 @@ public class MaterialServiceImpl implements MaterialService {
     private final MaterialRepository materialRepository;
     private final MaterialTranslationRepository translationRepository;
     private final ReviewRequestRepository reviewRequestRepository;
-    private final MaterialTypeRepository materialTypeRepository;
     private final CountryRepository countryRepository;
     private final CategoryRepository categoryRepository;
     private final LanguageRepository languageRepository;
@@ -72,6 +69,7 @@ public class MaterialServiceImpl implements MaterialService {
     private final ReviewRequestMapper reviewRequestMapper;
     private final SlugService slugService;
     private final CurrentUserService currentUserService;
+    private final MaterialAccess materialAccess;
 
     // ---------- создание, правка, чтение, удаление ----------
 
@@ -97,8 +95,8 @@ public class MaterialServiceImpl implements MaterialService {
     @Override
     public MaterialResponse updateMaterial(UUID materialId, MaterialSaveRequest request) {
         User currentUser = currentUserService.getCurrentUser();
-        Material material = findVisible(materialId, currentUser);
-        requireEditable(material, currentUser);
+        Material material = materialAccess.findVisible(materialId, currentUser);
+        materialAccess.requireEditable(material, currentUser);
         checkOriginalLanguageExists(request.originalLanguageCode());
         checkNoDuplicateLanguages(request.translations());
 
@@ -113,15 +111,16 @@ public class MaterialServiceImpl implements MaterialService {
     @Override
     public MaterialResponse getMaterialById(UUID materialId) {
         User currentUser = currentUserService.getCurrentUser();
-        return materialMapper.toResponse(findVisible(materialId, currentUser));
+        return materialMapper.toResponse(materialAccess.findVisible(materialId, currentUser));
     }
 
     @Transactional
     @Override
     public void deleteMaterial(UUID materialId) {
         User currentUser = currentUserService.getCurrentUser();
-        Material material = findVisible(materialId, currentUser);
-        if (!isOwner(material, currentUser) || !isOwnerEditableStatus(material.getMaterialStatus())) {
+        Material material = materialAccess.findVisible(materialId, currentUser);
+        if (!materialAccess.isOwner(material, currentUser)
+                || !materialAccess.isOwnerEditableStatus(material.getMaterialStatus())) {
             throw new ConflictException("Material cannot be deleted in status: " + material.getMaterialStatus());
         }
         material.setEnabled(false);
@@ -134,8 +133,9 @@ public class MaterialServiceImpl implements MaterialService {
     @Override
     public MaterialResponse submitForReview(UUID materialId) {
         User currentUser = currentUserService.getCurrentUser();
-        Material material = findVisible(materialId, currentUser);
-        if (!isOwner(material, currentUser) || !isOwnerEditableStatus(material.getMaterialStatus())) {
+        Material material = materialAccess.findVisible(materialId, currentUser);
+        if (!materialAccess.isOwner(material, currentUser)
+                || !materialAccess.isOwnerEditableStatus(material.getMaterialStatus())) {
             throw new ConflictException("Material cannot be submitted in status: " + material.getMaterialStatus());
         }
         validateReadyForReview(material);
@@ -149,8 +149,8 @@ public class MaterialServiceImpl implements MaterialService {
     @Override
     public MaterialResponse approveAndPublish(UUID materialId) {
         User currentUser = currentUserService.getCurrentUser();
-        requireSuperAdmin(currentUser);
-        Material material = findVisible(materialId, currentUser);
+        materialAccess.requireSuperAdmin(currentUser);
+        Material material = materialAccess.findVisible(materialId, currentUser);
         requireStatus(material, MaterialStatus.PENDING_REVIEW);
         // суперадмин мог править материал: проверяем полноту ещё раз
         validateReadyForReview(material);
@@ -170,8 +170,8 @@ public class MaterialServiceImpl implements MaterialService {
     @Override
     public MaterialResponse rejectPublication(UUID materialId, ReviewReasonRequest request) {
         User currentUser = currentUserService.getCurrentUser();
-        requireSuperAdmin(currentUser);
-        Material material = findVisible(materialId, currentUser);
+        materialAccess.requireSuperAdmin(currentUser);
+        Material material = materialAccess.findVisible(materialId, currentUser);
         requireStatus(material, MaterialStatus.PENDING_REVIEW);
 
         decidePendingRequest(material, ReviewDecision.REJECTED, currentUser, request.reason());
@@ -183,8 +183,8 @@ public class MaterialServiceImpl implements MaterialService {
     @Override
     public MaterialResponse requestDeletion(UUID materialId, ReviewReasonRequest request) {
         User currentUser = currentUserService.getCurrentUser();
-        Material material = findVisible(materialId, currentUser);
-        if (!isOwner(material, currentUser)) {
+        Material material = materialAccess.findVisible(materialId, currentUser);
+        if (!materialAccess.isOwner(material, currentUser)) {
             throw new NotFoundException("Material Not Found: " + materialId);
         }
         requireStatus(material, MaterialStatus.PUBLISHED);
@@ -198,8 +198,8 @@ public class MaterialServiceImpl implements MaterialService {
     @Override
     public MaterialResponse approveDeletion(UUID materialId) {
         User currentUser = currentUserService.getCurrentUser();
-        requireSuperAdmin(currentUser);
-        Material material = findVisible(materialId, currentUser);
+        materialAccess.requireSuperAdmin(currentUser);
+        Material material = materialAccess.findVisible(materialId, currentUser);
         requireStatus(material, MaterialStatus.DELETE_REQUESTED);
 
         decidePendingRequest(material, ReviewDecision.APPROVED, currentUser, null);
@@ -213,8 +213,8 @@ public class MaterialServiceImpl implements MaterialService {
     @Override
     public MaterialResponse rejectDeletion(UUID materialId, ReviewReasonRequest request) {
         User currentUser = currentUserService.getCurrentUser();
-        requireSuperAdmin(currentUser);
-        Material material = findVisible(materialId, currentUser);
+        materialAccess.requireSuperAdmin(currentUser);
+        Material material = materialAccess.findVisible(materialId, currentUser);
         requireStatus(material, MaterialStatus.DELETE_REQUESTED);
 
         decidePendingRequest(material, ReviewDecision.REJECTED, currentUser, request.reason());
@@ -226,50 +226,10 @@ public class MaterialServiceImpl implements MaterialService {
     @Override
     public ReviewRequestResponse getLastReviewRequest(UUID materialId) {
         User currentUser = currentUserService.getCurrentUser();
-        findVisible(materialId, currentUser);
+        materialAccess.findVisible(materialId, currentUser);
         return reviewRequestRepository.findFirstByMaterialIdOrderByRequestedAtDesc(materialId)
                 .map(reviewRequestMapper::toResponse)
                 .orElseThrow(() -> new NotFoundException("No review requests for material: " + materialId));
-    }
-
-    // ---------- доступ ----------
-
-    // админ видит только свои материалы, чужой выглядит как несуществующий (404)
-    private Material findVisible(UUID materialId, User user) {
-        Material material = materialRepository.findByIdAndEnabledTrue(materialId)
-                .orElseThrow(() -> new NotFoundException("Material Not Found: " + materialId));
-        if (!isSuperAdmin(user) && !isOwner(material, user)) {
-            throw new NotFoundException("Material Not Found: " + materialId);
-        }
-        return material;
-    }
-
-    private boolean isSuperAdmin(User user) {
-        return user.getRole() == Role.SUPERADMIN;
-    }
-
-    private boolean isOwner(Material material, User user) {
-        return material.getCreatedBy() != null && material.getCreatedBy().getId().equals(user.getId());
-    }
-
-    private void requireSuperAdmin(User user) {
-        if (!isSuperAdmin(user)) {
-            throw new AccessDeniedException("Only superadmin can do this");
-        }
-    }
-
-    private boolean isOwnerEditableStatus(MaterialStatus status) {
-        return status == MaterialStatus.DRAFT || status == MaterialStatus.REJECTED;
-    }
-
-    // владелец правит DRAFT и REJECTED; суперадмин правит только PENDING_REVIEW
-    private void requireEditable(Material material, User user) {
-        MaterialStatus status = material.getMaterialStatus();
-        boolean byOwner = isOwner(material, user) && isOwnerEditableStatus(status);
-        boolean bySuperAdmin = isSuperAdmin(user) && status == MaterialStatus.PENDING_REVIEW;
-        if (!byOwner && !bySuperAdmin) {
-            throw new ConflictException("Material cannot be edited in status: " + status);
-        }
     }
 
     private void requireStatus(Material material, MaterialStatus expected) {
@@ -333,10 +293,8 @@ public class MaterialServiceImpl implements MaterialService {
         }
     }
 
-    // тип, страна и категории (то, что выбирается из справочников)
+    // страна и категории; тип материала ставится по загруженному файлу
     private void applyReferences(Material material, MaterialSaveRequest request) {
-        MaterialType type = materialTypeRepository.findById(request.materialTypeId())
-                .orElseThrow(() -> new NotFoundException("Material Type Not Found: " + request.materialTypeId()));
         Country country = null;
         if (request.countryId() != null) {
             country = countryRepository.findById(request.countryId())
@@ -348,7 +306,6 @@ public class MaterialServiceImpl implements MaterialService {
                 Category::getId,
                 "Categories"
         );
-        material.setMaterialType(type);
         material.setCountry(country);
         material.setCategories(categories);
     }
@@ -406,6 +363,8 @@ public class MaterialServiceImpl implements MaterialService {
         if (isBlank(material.getYearOrPeriod())) problems.add("yearOrPeriod");
         if (material.getCountry() == null) problems.add("country");
         if (material.getCategories().isEmpty()) problems.add("category");
+        boolean hasPrimaryFile = material.getFiles().stream().anyMatch(f -> f.getFileRole() == FileRole.PRIMARY);
+        if (!hasPrimaryFile) problems.add("file");
 
         Map<String, MaterialTranslation> byCode = material.getTranslations().stream()
                 .collect(Collectors.toMap(t -> t.getLanguage().getCode(), Function.identity()));

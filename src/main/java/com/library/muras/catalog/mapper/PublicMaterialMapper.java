@@ -11,7 +11,7 @@ import org.mapstruct.ReportingPolicy;
 
 import java.util.UUID;
 
-@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)
+@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR, uses = MaterialFileMapper.class)
 public interface PublicMaterialMapper {
 
     @Mapping(target = "materialTypeCode", source = "materialType.code")
