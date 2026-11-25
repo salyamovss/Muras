@@ -7,7 +7,6 @@ import com.library.muras.catalog.dto.requests.MaterialTranslationInput;
 import com.library.muras.catalog.entity.Language;
 import com.library.muras.catalog.entity.Material;
 import com.library.muras.catalog.entity.MaterialTranslation;
-import com.library.muras.catalog.entity.MaterialType;
 import com.library.muras.catalog.enums.AccessType;
 import com.library.muras.catalog.exception.NotFoundException;
 import com.library.muras.catalog.mapper.MaterialMapper;
@@ -26,8 +25,6 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -43,7 +40,6 @@ class MaterialOriginalLanguageTest {
     @Mock MaterialRepository materialRepository;
     @Mock MaterialTranslationRepository translationRepository;
     @Mock ReviewRequestRepository reviewRequestRepository;
-    @Mock MaterialTypeRepository materialTypeRepository;
     @Mock CountryRepository countryRepository;
     @Mock CategoryRepository categoryRepository;
     @Mock LanguageRepository languageRepository;
@@ -51,12 +47,11 @@ class MaterialOriginalLanguageTest {
     @Mock MaterialMapper materialMapper;
     @Mock MaterialTranslationMapper translationMapper;
     @Mock CurrentUserService currentUserService;
+    @Mock MaterialAccess materialAccess;
     @InjectMocks MaterialServiceImpl service;
 
-    private final UUID typeId = UUID.randomUUID();
-
     private MaterialSaveRequest request(String originalCode) {
-        return new MaterialSaveRequest(typeId, AccessType.values()[0], originalCode,
+        return new MaterialSaveRequest(AccessType.values()[0], originalCode,
                 "Оригинал", "Описание оригинала", null, null, null, null, null,
                 List.of(new MaterialTranslationInput("ru", "Название", null, null, null, null)));
     }
@@ -69,7 +64,6 @@ class MaterialOriginalLanguageTest {
         when(currentUserService.getCurrentUser()).thenReturn(new User());
         when(originalLanguageRepository.existsById(request.originalLanguageCode())).thenReturn(true);
         when(materialMapper.toEntity(request)).thenReturn(material);
-        when(materialTypeRepository.findById(typeId)).thenReturn(Optional.of(new MaterialType()));
         when(materialRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(languageRepository.findAllById(anyIterable())).thenReturn(List.of(new Language("ru", "Russian")));
         when(translationMapper.toEntity(any())).thenAnswer(inv -> new MaterialTranslation());

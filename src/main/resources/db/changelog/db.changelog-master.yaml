@@ -64,4 +64,6 @@ databaseChangeLog:
   - include:
       file: db/changelog/changes/032-create-original-languages-table.yaml
   - include:
-      file: db/changelog/changes/033-user-profile-and-permissions.yaml
+      file: db/changelog/changes/033-material-files-and-image-type.yaml
+  - include:
+      file: db/changelog/changes/034-user-profile-and-permissions.yaml

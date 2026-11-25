@@ -21,6 +21,7 @@ public record PublicMaterialResponse(
         String originalTitle,
         String originalDescription,
         Instant publishedAt,
-        List<PublicTranslationResponse> translations
+        List<PublicTranslationResponse> translations,
+        List<MaterialFileResponse> files
 ) {
 }

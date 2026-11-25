@@ -1,6 +1,6 @@
 databaseChangeLog:
   - changeSet:
-      id: 033-1-add-user-name-and-email
+      id: 034-1-add-user-name-and-email
       author: Symbat
       preConditions:
         - dbms:
@@ -19,7 +19,7 @@ databaseChangeLog:
             sql: CREATE UNIQUE INDEX uq_users_email_lower ON users (lower(email)) WHERE email IS NOT NULL;
 
   - changeSet:
-      id: 033-2-create-user-permissions-table
+      id: 034-2-create-user-permissions-table
       author: Symbat
       preConditions:
         - dbms:
@@ -48,7 +48,7 @@ databaseChangeLog:
 
   # существующим пользователям выдаём права по умолчанию для их роли
   - changeSet:
-      id: 033-3-grant-default-permissions
+      id: 034-3-grant-default-permissions
       author: Symbat
       preConditions:
         - dbms:

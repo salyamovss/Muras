@@ -97,6 +97,10 @@ public class SecurityConfig {
                                 "/api/v1/catalog/materials/*/submit",
                                 "/api/v1/catalog/materials/*/deletion-request")
                                 .access(adminWith(Permission.MATERIAL_SUBMIT))
+                        .requestMatchers(HttpMethod.POST, "/api/v1/catalog/materials/*/files")
+                                .hasAuthority(Permission.MATERIAL_EDIT.name())
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/catalog/materials/*/files/*")
+                                .hasAuthority(Permission.MATERIAL_EDIT.name())
                         .requestMatchers(HttpMethod.PUT, "/api/v1/catalog/materials/*")
                                 .hasAuthority(Permission.MATERIAL_EDIT.name())
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/catalog/materials/*")

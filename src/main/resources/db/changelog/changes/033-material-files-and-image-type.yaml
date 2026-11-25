@@ -1,0 +1,68 @@
+databaseChangeLog:
+  # фото как отдельный тип материала; тип теперь ставится по загруженному файлу
+  - changeSet:
+      id: 033-1-insert-image-material-type
+      author: Symbat
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - insert:
+            tableName: material_types
+            columns:
+              - column: { name: id, value: "10000000-0000-4000-8000-000000000004" }
+              - column: { name: code, value: "IMAGE" }
+        - insert:
+            tableName: material_type_translations
+            columns:
+              - column: { name: id, value: "20000000-0000-4000-8000-000000000010" }
+              - column: { name: material_type_id, value: "10000000-0000-4000-8000-000000000004" }
+              - column: { name: language_code, value: "ky" }
+              - column: { name: name, value: "Сүрөт" }
+        - insert:
+            tableName: material_type_translations
+            columns:
+              - column: { name: id, value: "20000000-0000-4000-8000-000000000011" }
+              - column: { name: material_type_id, value: "10000000-0000-4000-8000-000000000004" }
+              - column: { name: language_code, value: "ru" }
+              - column: { name: name, value: "Фото" }
+        - insert:
+            tableName: material_type_translations
+            columns:
+              - column: { name: id, value: "20000000-0000-4000-8000-000000000012" }
+              - column: { name: material_type_id, value: "10000000-0000-4000-8000-000000000004" }
+              - column: { name: language_code, value: "en" }
+              - column: { name: name, value: "Photo" }
+
+  # у черновика без файла типа ещё нет
+  - changeSet:
+      id: 033-2-make-material-type-nullable
+      author: Symbat
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - dropNotNullConstraint:
+            tableName: materials
+            columnName: material_type_id
+            columnDataType: uuid
+
+  - changeSet:
+      id: 033-3-material-files-indexes
+      author: Symbat
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - createIndex:
+            tableName: material_files
+            indexName: idx_material_files_material_id
+            columns:
+              - column:
+                  name: material_id
+        # основной файл и обложка у материала по одному
+        - sql:
+            sql: >
+              CREATE UNIQUE INDEX uq_material_files_single_role
+              ON material_files (material_id, file_role)
+              WHERE file_role IN ('PRIMARY', 'COVER');

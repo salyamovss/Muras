@@ -14,6 +14,7 @@ import com.library.muras.catalog.mapper.MaterialMapper;
 import com.library.muras.catalog.repository.MaterialRepository;
 import com.library.muras.catalog.repository.ReviewRequestRepository;
 import com.library.muras.catalog.service.impl.MaterialServiceImpl;
+import org.mockito.Spy;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,6 +29,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 // решения по материалу публикуют событие, по которому уходят письма
@@ -39,6 +41,7 @@ class MaterialReviewEventTest {
     @Mock ReviewRequestRepository reviewRequestRepository;
     @Mock MaterialMapper materialMapper;
     @Mock CurrentUserService currentUserService;
+    @Spy MaterialAccess materialAccess = new MaterialAccess(null);
     @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks MaterialServiceImpl service;
 
@@ -54,7 +57,7 @@ class MaterialReviewEventTest {
         material.setId(UUID.randomUUID());
         material.setCreatedBy(owner);
         material.setMaterialStatus(MaterialStatus.PENDING_REVIEW);
-        when(materialRepository.findByIdAndEnabledTrue(material.getId())).thenReturn(Optional.of(material));
+        doReturn(material).when(materialAccess).findVisible(eq(material.getId()), any());
         when(materialRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
     }
 
