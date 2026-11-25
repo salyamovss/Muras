@@ -1,8 +1,9 @@
 package com.library.muras.auth.controller;
 
 import com.library.muras.auth.dal.dto.request.SetPasswordRequest;
+import com.library.muras.auth.dal.dto.request.UpdateAccessRequest;
 import com.library.muras.auth.dal.dto.request.UpdateEnabledRequest;
-import com.library.muras.auth.dal.dto.request.UpdateRoleRequest;
+import com.library.muras.auth.dal.dto.request.UpdateProfileRequest;
 import com.library.muras.auth.dal.dto.response.UserResponse;
 import com.library.muras.auth.service.UserService;
 import jakarta.validation.Valid;
@@ -25,9 +26,19 @@ public class UserController {
         return userService.getAll();
     }
 
-    @PatchMapping("/{id}/role")
-    public UserResponse updateRole(@PathVariable UUID id, @Valid @RequestBody UpdateRoleRequest request) {
-        return userService.updateRole(id, request.role());
+    @GetMapping("/{id}")
+    public UserResponse getById(@PathVariable UUID id) {
+        return userService.getById(id);
+    }
+
+    @PatchMapping("/{id}")
+    public UserResponse updateProfile(@PathVariable UUID id, @Valid @RequestBody UpdateProfileRequest request) {
+        return userService.updateProfile(id, request);
+    }
+
+    @PutMapping("/{id}/access")
+    public UserResponse updateAccess(@PathVariable UUID id, @Valid @RequestBody UpdateAccessRequest request) {
+        return userService.updateAccess(id, request);
     }
 
     @PatchMapping("/{id}/enabled")

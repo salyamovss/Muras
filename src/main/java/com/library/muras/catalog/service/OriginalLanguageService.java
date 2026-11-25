@@ -1,6 +1,7 @@
 package com.library.muras.catalog.service;
 
 import com.library.muras.catalog.dto.requests.OriginalLanguageCreateRequest;
+import com.library.muras.catalog.dto.requests.OriginalLanguageRequest;
 import com.library.muras.catalog.dto.requests.OriginalLanguageUpdateRequest;
 import com.library.muras.catalog.dto.response.OriginalLanguageResponse;
 import com.library.muras.catalog.dto.response.PublicReferenceResponse;
@@ -24,4 +25,5 @@ public interface OriginalLanguageService {
     OriginalLanguageResponse setVisible(String code, boolean visible);
     void delete(String code);
     List<PublicReferenceResponse> getVisible();
+    void requestLanguage(OriginalLanguageRequest request);
 }

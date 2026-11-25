@@ -54,6 +54,14 @@ class MaterialFileControllerTest {
 
     @Test
     @WithMockUser(roles = "ADMIN")
+    void uploadNeedsEditPermission() throws Exception {
+        mvc.perform(multipart("/api/v1/catalog/materials/{id}/files", materialId).file(pdf))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(fileService);
+    }
+
+    @Test
+    @WithMockUser(authorities = {"ROLE_ADMIN", "MATERIAL_EDIT"})
     void adminUploadsPrimaryByDefault() throws Exception {
         when(fileService.upload(eq(materialId), any(), eq(FileRole.PRIMARY))).thenReturn(
                 new MaterialFileResponse(fileId, FileRole.PRIMARY, "book.pdf", "application/pdf", 9L, Instant.now()));
@@ -64,7 +72,7 @@ class MaterialFileControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = {"ROLE_ADMIN", "MATERIAL_EDIT"})
     void coverRoleIsPassedThrough() throws Exception {
         mvc.perform(multipart("/api/v1/catalog/materials/{id}/files", materialId).file(pdf).param("role", "COVER"))
                 .andExpect(status().isCreated());

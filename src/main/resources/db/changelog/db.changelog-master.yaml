@@ -66,4 +66,6 @@ databaseChangeLog:
   - include:
       file: db/changelog/changes/033-material-files-and-image-type.yaml
   - include:
+      file: db/changelog/changes/034-user-profile-and-permissions.yaml
+  - include:
       file: db/changelog/changes/035-reference-tables-visibility-and-translations.yaml
