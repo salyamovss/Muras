@@ -60,6 +60,10 @@ public class User {
     @Column(name = "created_by")
     UUID createdBy;
 
+    public String displayName() {
+        return fullName != null ? fullName : username;
+    }
+
     public boolean hasPermission(Permission permission) {
         return permissions.contains(permission);
     }

@@ -18,6 +18,7 @@ import com.library.muras.catalog.entity.ReviewRequest;
 import com.library.muras.catalog.enums.MaterialStatus;
 import com.library.muras.catalog.enums.ReviewDecision;
 import com.library.muras.catalog.enums.ReviewRequestType;
+import com.library.muras.catalog.event.MaterialReviewEvent;
 import com.library.muras.catalog.exception.BadRequestException;
 import com.library.muras.catalog.exception.ConflictException;
 import com.library.muras.catalog.exception.NotFoundException;
@@ -37,6 +38,7 @@ import com.library.muras.catalog.service.OriginalLanguageService;
 import com.library.muras.common.EntityUtils;
 import com.library.muras.common.SlugService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -72,6 +74,7 @@ public class MaterialServiceImpl implements MaterialService {
     private final ReviewRequestMapper reviewRequestMapper;
     private final SlugService slugService;
     private final CurrentUserService currentUserService;
+    private final ApplicationEventPublisher eventPublisher;
 
     // ---------- создание, правка, чтение, удаление ----------
 
@@ -291,6 +294,7 @@ public class MaterialServiceImpl implements MaterialService {
         request.setRequestedBy(user);
         request.setRequestReason(reason);
         reviewRequestRepository.save(request);
+        eventPublisher.publishEvent(new MaterialReviewEvent(material.getId(), type, ReviewDecision.PENDING, reason));
     }
 
     private void decidePendingRequest(Material material, ReviewDecision decision, User user, String comment) {
@@ -302,12 +306,14 @@ public class MaterialServiceImpl implements MaterialService {
         request.setDecisionComment(comment);
         request.setDecidedAt(Instant.now());
         reviewRequestRepository.save(request);
+        eventPublisher.publishEvent(
+                new MaterialReviewEvent(material.getId(), request.getRequestType(), decision, comment));
     }
 
     // ---------- справочники и переводы ----------
 
     // язык оригинала берётся из отдельного справочника, который ведёт суперадмин.
-    // Если нужного языка нет, админ просит суперадмина его добавить.
+    // Если нужного языка нет, админ отправляет запрос через /original-languages/requests.
     private void checkOriginalLanguageExists(String code) {
         if (!originalLanguageRepository.existsById(code)) {
             throw new NotFoundException(

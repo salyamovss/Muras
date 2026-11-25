@@ -1,6 +1,7 @@
 package com.library.muras.catalog.controllers;
 
 import com.library.muras.catalog.dto.requests.OriginalLanguageCreateRequest;
+import com.library.muras.catalog.dto.requests.OriginalLanguageRequest;
 import com.library.muras.catalog.dto.requests.OriginalLanguageUpdateRequest;
 import com.library.muras.catalog.dto.response.OriginalLanguageResponse;
 import com.library.muras.catalog.service.OriginalLanguageService;
@@ -12,7 +13,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-// справочник языков оригинала: читать могут все, менять только суперадмин (см. SecurityConfig)
+// справочник языков оригинала: читать могут все, менять только суперадмин,
+// админ может попросить добавить язык (см. SecurityConfig)
 @RestController
 @RequestMapping("/api/v1/original-languages")
 @RequiredArgsConstructor
@@ -39,5 +41,11 @@ public class OriginalLanguageController {
     public ResponseEntity<Void> delete(@PathVariable("code") String code) {
         originalLanguageService.delete(code);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/requests")
+    public ResponseEntity<Void> requestLanguage(@Valid @RequestBody OriginalLanguageRequest request) {
+        originalLanguageService.requestLanguage(request);
+        return ResponseEntity.accepted().build();
     }
 }

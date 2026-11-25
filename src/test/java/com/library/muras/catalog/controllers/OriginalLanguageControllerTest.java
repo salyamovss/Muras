@@ -79,4 +79,22 @@ class OriginalLanguageControllerTest {
         mvc.perform(delete("/api/v1/original-languages/kk")).andExpect(status().isNoContent());
         verify(originalLanguageService).delete("kk");
     }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void adminRequestsMissingLanguage() throws Exception {
+        mvc.perform(post("/api/v1/original-languages/requests").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Казахский\",\"code\":\"kk\"}"))
+                .andExpect(status().isAccepted());
+        verify(originalLanguageService).requestLanguage(any());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void languageRequestNeedsName() throws Exception {
+        mvc.perform(post("/api/v1/original-languages/requests").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"kk\"}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(originalLanguageService);
+    }
 }
