@@ -1,0 +1,6 @@
+target
+deploy
+.git
+.idea
+.env
+*.iml
