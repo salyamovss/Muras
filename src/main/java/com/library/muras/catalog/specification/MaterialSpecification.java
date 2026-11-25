@@ -18,6 +18,9 @@ import java.util.UUID;
 
 public final class MaterialSpecification {
 
+    // длинная строка поиска ничего не находит, но нагружает базу
+    private static final int MAX_SEARCH_LENGTH = 200;
+
     private MaterialSpecification() {
     }
 
@@ -126,7 +129,7 @@ public final class MaterialSpecification {
     // поиск только по названию в любой языковой версии
     public static Predicate titleContains(Expression<Material> material, String search,
                                           CommonAbstractCriteria query, CriteriaBuilder cb) {
-        String pattern = "%" + escapeLike(search.trim().toLowerCase(Locale.ROOT)) + "%";
+        String pattern = "%" + escapeLike(limitSearch(search).toLowerCase(Locale.ROOT)) + "%";
         Subquery<Integer> sub = query.subquery(Integer.class);
         Root<MaterialTranslation> t = sub.from(MaterialTranslation.class);
         sub.select(cb.literal(1)).where(
@@ -169,6 +172,11 @@ public final class MaterialSpecification {
     }
 
     // символы % и _ в поиске должны искаться как обычные
+    private static String limitSearch(String search) {
+        String trimmed = search.trim();
+        return trimmed.length() > MAX_SEARCH_LENGTH ? trimmed.substring(0, MAX_SEARCH_LENGTH) : trimmed;
+    }
+
     private static String escapeLike(String value) {
         return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
