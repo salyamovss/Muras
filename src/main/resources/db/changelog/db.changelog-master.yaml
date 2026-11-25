@@ -69,3 +69,5 @@ databaseChangeLog:
       file: db/changelog/changes/034-user-profile-and-permissions.yaml
   - include:
       file: db/changelog/changes/035-reference-tables-visibility-and-translations.yaml
+  - include:
+      file: db/changelog/changes/036-review-remarks.yaml

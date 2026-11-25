@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
 import java.util.List;
@@ -44,6 +45,14 @@ public interface MaterialRepository extends JpaRepository<Material, UUID>, JpaSp
     long countByCategories_IdAndEnabledTrue(UUID categoryId);
 
     long countByOriginalLanguageCodeAndEnabledTrue(String originalLanguageCode);
+
+    @Query("select m.materialStatus as status, count(m) as total from Material m " +
+            "where m.enabled = true group by m.materialStatus")
+    List<StatusCount> countByStatus();
+
+    @Query("select m.materialStatus as status, count(m) as total from Material m " +
+            "where m.enabled = true and m.createdBy.id = :userId group by m.materialStatus")
+    List<StatusCount> countByStatusForUser(@Param("userId") UUID userId);
 
     Page<Material> findByMaterialStatusAndEnabledTrue(MaterialStatus status, Pageable pageable);
 

@@ -6,5 +6,6 @@ import com.library.muras.catalog.enums.ReviewRequestType;
 import java.util.UUID;
 
 // PENDING значит, что запрос только что создан админом
-public record MaterialReviewEvent(UUID materialId, ReviewRequestType type, ReviewDecision decision, String comment) {
+public record MaterialReviewEvent(UUID materialId, UUID requestId, ReviewRequestType type,
+                                  ReviewDecision decision, String comment) {
 }

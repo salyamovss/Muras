@@ -1,0 +1,82 @@
+databaseChangeLog:
+  # Замечания суперадмина к языковым версиям материала.
+  # version_code: ky, ru, en, original или пусто (замечание ко всему материалу)
+  - changeSet:
+      id: 036-1-create-review-remarks-table
+      author: Symbat
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - createTable:
+            tableName: review_remarks
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: review_request_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: version_code
+                  type: varchar(30)
+              - column:
+                  name: text
+                  type: text
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by_user_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            constraintName: fk_review_remarks_request
+            baseTableName: review_remarks
+            baseColumnNames: review_request_id
+            referencedTableName: review_requests
+            referencedColumnNames: id
+            onDelete: CASCADE
+        - addForeignKeyConstraint:
+            constraintName: fk_review_remarks_created_by
+            baseTableName: review_remarks
+            baseColumnNames: created_by_user_id
+            referencedTableName: users
+            referencedColumnNames: id
+        - createIndex:
+            indexName: idx_review_remarks_request
+            tableName: review_remarks
+            columns:
+              - column:
+                  name: review_request_id
+
+  - changeSet:
+      id: 036-2-review-requests-indexes
+      author: Symbat
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - createIndex:
+            indexName: idx_review_requests_requested_by
+            tableName: review_requests
+            columns:
+              - column:
+                  name: requested_by_user_id
+        - createIndex:
+            indexName: idx_review_requests_decision
+            tableName: review_requests
+            columns:
+              - column:
+                  name: decision

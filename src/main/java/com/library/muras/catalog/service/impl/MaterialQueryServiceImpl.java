@@ -5,33 +5,38 @@ import com.library.muras.auth.dal.enums.Role;
 import com.library.muras.auth.service.impl.CurrentUserService;
 import com.library.muras.catalog.dto.requests.MaterialFilterRequest;
 import com.library.muras.catalog.dto.response.MaterialResponse;
+import com.library.muras.catalog.dto.response.MaterialStatsResponse;
 import com.library.muras.catalog.dto.response.PublicMaterialResponse;
 import com.library.muras.catalog.entity.Material;
+import com.library.muras.catalog.enums.MaterialSort;
 import com.library.muras.catalog.enums.MaterialStatus;
 import com.library.muras.catalog.exception.BadRequestException;
 import com.library.muras.catalog.exception.NotFoundException;
 import com.library.muras.catalog.mapper.MaterialMapper;
 import com.library.muras.catalog.mapper.PublicMaterialMapper;
 import com.library.muras.catalog.repository.MaterialRepository;
+import com.library.muras.catalog.repository.StatusCount;
 import com.library.muras.catalog.service.MaterialQueryService;
+import com.library.muras.catalog.service.OriginalLanguageService;
 import com.library.muras.catalog.specification.MaterialSpecification;
+import com.library.muras.common.Pages;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
 public class MaterialQueryServiceImpl implements MaterialQueryService {
 
-    private static final int MAX_PAGE_SIZE = 100;
+    private static final String DEFAULT_TITLE_LANGUAGE = "ru";
 
     private final MaterialRepository materialRepository;
     private final MaterialMapper materialMapper;
@@ -48,8 +53,7 @@ public class MaterialQueryServiceImpl implements MaterialQueryService {
                 .and(MaterialSpecification.hasStatus(statusOf(filters)))
                 .and(MaterialSpecification.withFilters(filters));
 
-        return materialRepository.findAll(spec, pageable(page, size, "updatedAt"))
-                .map(materialMapper::toResponse);
+        return find(spec, filters, page, size, "createdAt", "updatedAt").map(materialMapper::toResponse);
     }
 
     @Transactional(readOnly = true)
@@ -62,10 +66,10 @@ public class MaterialQueryServiceImpl implements MaterialQueryService {
 
         Specification<Material> spec = MaterialSpecification.isEnabled()
                 .and(MaterialSpecification.hasStatus(statusOf(filters)))
+                .and(MaterialSpecification.createdByOptional(filters == null ? null : filters.getCreatedById()))
                 .and(MaterialSpecification.withFilters(filters));
 
-        return materialRepository.findAll(spec, pageable(page, size, "updatedAt"))
-                .map(materialMapper::toResponse);
+        return find(spec, filters, page, size, "createdAt", "updatedAt").map(materialMapper::toResponse);
     }
 
     @Transactional(readOnly = true)
@@ -76,8 +80,8 @@ public class MaterialQueryServiceImpl implements MaterialQueryService {
         Specification<Material> spec = MaterialSpecification.isPublished()
                 .and(MaterialSpecification.withFilters(filters));
 
-        return materialRepository.findAll(spec, pageable(page, size, "publishedAt"))
-                .map(publicMaterialMapper::toResponse);
+        // на сайте «новые» и «старые» считаются по дате публикации
+        return find(spec, filters, page, size, "publishedAt", "publishedAt").map(publicMaterialMapper::toResponse);
     }
 
     @Transactional(readOnly = true)
@@ -94,13 +98,46 @@ public class MaterialQueryServiceImpl implements MaterialQueryService {
         return filters == null ? null : filters.getStatus();
     }
 
-    private Pageable pageable(int page, int size, String sortProperty) {
-        if (page < 0) {
-            throw new BadRequestException("Page cannot be negative");
+    @Transactional(readOnly = true)
+    @Override
+    public MaterialStatsResponse getStats() {
+        User user = currentUserService.getCurrentUser();
+        List<StatusCount> rows = user.getRole() == Role.SUPERADMIN
+                ? materialRepository.countByStatus()
+                : materialRepository.countByStatusForUser(user.getId());
+
+        Map<MaterialStatus, Long> byStatus = new EnumMap<>(MaterialStatus.class);
+        for (MaterialStatus status : MaterialStatus.values()) {
+            byStatus.put(status, 0L);
         }
-        if (size < 1 || size > MAX_PAGE_SIZE) {
-            throw new BadRequestException("Size must be between 1 and " + MAX_PAGE_SIZE);
+        rows.forEach(row -> byStatus.put(row.getStatus(), row.getTotal()));
+        long total = byStatus.values().stream().mapToLong(Long::longValue).sum();
+        return new MaterialStatsResponse(byStatus, total);
+    }
+
+    // dateProperty: по какой дате «новые/старые», defaultProperty: сортировка по умолчанию (сначала свежие)
+    private Page<Material> find(Specification<Material> spec, MaterialFilterRequest filters, int page, int size,
+                                String dateProperty, String defaultProperty) {
+        MaterialSort sort = filters == null || filters.getSort() == null ? MaterialSort.UPDATED : filters.getSort();
+        Sort order = switch (sort) {
+            case UPDATED -> Sort.by(Sort.Direction.DESC, defaultProperty);
+            case NEWEST -> Sort.by(Sort.Direction.DESC, dateProperty);
+            case OLDEST -> Sort.by(Sort.Direction.ASC, dateProperty);
+            case TITLE -> Sort.unsorted();
+        };
+        if (sort == MaterialSort.TITLE) {
+            spec = spec.and(MaterialSpecification.orderByTitle(titleLanguage(filters.getLang())));
         }
-        return PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, sortProperty));
+        return materialRepository.findAll(spec, Pages.of(page, size, order));
+    }
+
+    private String titleLanguage(String lang) {
+        if (lang == null || lang.isBlank()) {
+            return DEFAULT_TITLE_LANGUAGE;
+        }
+        if (!OriginalLanguageService.isMain(lang)) {
+            throw new BadRequestException("lang must be one of: ky, ru, en");
+        }
+        return lang;
     }
 }

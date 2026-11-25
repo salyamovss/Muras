@@ -1,9 +1,13 @@
 package com.library.muras.catalog.controllers;
 
+import com.library.muras.catalog.dto.requests.BulkSubmitRequest;
 import com.library.muras.catalog.dto.requests.MaterialSaveRequest;
+import com.library.muras.catalog.dto.requests.RejectPublicationRequest;
 import com.library.muras.catalog.dto.requests.ReviewReasonRequest;
+import com.library.muras.catalog.dto.response.BulkSubmitResponse;
 import com.library.muras.catalog.dto.response.MaterialResponse;
 import com.library.muras.catalog.dto.response.ReviewRequestResponse;
+import com.library.muras.catalog.service.MaterialBulkService;
 import com.library.muras.catalog.service.MaterialService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +23,7 @@ import java.util.UUID;
 public class MaterialController {
 
     private final MaterialService materialService;
+    private final MaterialBulkService materialBulkService;
 
     @PostMapping
     public ResponseEntity<MaterialResponse> createMaterial(@Valid @RequestBody MaterialSaveRequest request) {
@@ -49,14 +54,21 @@ public class MaterialController {
         return ResponseEntity.ok(materialService.submitForReview(materialId));
     }
 
+    // отправка нескольких черновиков сразу; неподходящие возвращаются в failed с причиной
+    @PostMapping("/bulk-submit")
+    public ResponseEntity<BulkSubmitResponse> submitForReview(@Valid @RequestBody BulkSubmitRequest request) {
+        return ResponseEntity.ok(materialBulkService.submitForReview(request.materialIds()));
+    }
+
     @PostMapping("/{materialId}/approve")
     public ResponseEntity<MaterialResponse> approveAndPublish(@PathVariable UUID materialId) {
         return ResponseEntity.ok(materialService.approveAndPublish(materialId));
     }
 
     @PostMapping("/{materialId}/reject")
-    public ResponseEntity<MaterialResponse> rejectPublication(@PathVariable UUID materialId,
-                                                              @Valid @RequestBody ReviewReasonRequest request) {
+    public ResponseEntity<MaterialResponse> rejectPublication(
+            @PathVariable UUID materialId,
+            @Valid @RequestBody(required = false) RejectPublicationRequest request) {
         return ResponseEntity.ok(materialService.rejectPublication(materialId, request));
     }
 
