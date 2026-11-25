@@ -73,3 +73,5 @@ databaseChangeLog:
       file: db/changelog/changes/036-review-remarks.yaml
   - include:
       file: db/changelog/changes/037-material-full-text-search.yaml
+  - include:
+      file: db/changelog/changes/038-material-country-optional-for-draft.yaml
