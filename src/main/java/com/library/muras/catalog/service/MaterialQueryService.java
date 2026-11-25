@@ -2,6 +2,7 @@ package com.library.muras.catalog.service;
 
 import com.library.muras.catalog.dto.requests.MaterialFilterRequest;
 import com.library.muras.catalog.dto.response.MaterialResponse;
+import com.library.muras.catalog.dto.response.MaterialStatsResponse;
 import com.library.muras.catalog.dto.response.PublicMaterialResponse;
 import org.springframework.data.domain.Page;
 
@@ -17,4 +18,7 @@ public interface MaterialQueryService {
     Page<PublicMaterialResponse> getPublicMaterials(MaterialFilterRequest filters, int page, int size);
 
     PublicMaterialResponse getPublicMaterialBySlug(String slug);
+
+    // счётчики по статусам для «Обзора»
+    MaterialStatsResponse getStats();
 }

@@ -9,6 +9,8 @@ import lombok.experimental.FieldDefaults;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -56,4 +58,8 @@ public class ReviewRequest {
 
     @Column(name = "decided_at")
     Instant decidedAt;
+
+    @OneToMany(mappedBy = "reviewRequest", fetch = FetchType.LAZY)
+    @OrderBy("createdAt")
+    List<ReviewRemark> remarks = new ArrayList<>();
 }

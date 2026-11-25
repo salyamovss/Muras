@@ -3,6 +3,10 @@ package com.library.muras.catalog.specification;
 import com.library.muras.catalog.dto.requests.MaterialFilterRequest;
 import com.library.muras.catalog.entity.*;
 import com.library.muras.catalog.enums.MaterialStatus;
+import jakarta.persistence.criteria.CommonAbstractCriteria;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.jpa.domain.Specification;
@@ -87,6 +91,38 @@ public final class MaterialSpecification {
                     cb.like(cb.lower(root.get(Material_.yearOrPeriod)), pattern, '\\')
             );
         };
+    }
+
+    // поиск только по названию в любой языковой версии
+    public static Predicate titleContains(Expression<Material> material, String search,
+                                          CommonAbstractCriteria query, CriteriaBuilder cb) {
+        String pattern = "%" + escapeLike(search.trim().toLowerCase(Locale.ROOT)) + "%";
+        Subquery<Integer> sub = query.subquery(Integer.class);
+        Root<MaterialTranslation> t = sub.from(MaterialTranslation.class);
+        sub.select(cb.literal(1)).where(
+                cb.equal(t.get(MaterialTranslation_.material), material),
+                cb.like(cb.lower(t.get(MaterialTranslation_.title)), pattern, '\\'));
+        return cb.exists(sub);
+    }
+
+    // сортировка по названию на выбранном языке; у материалов без названия на нём оно в конце.
+    // В запросе на count сортировка не нужна
+    public static Specification<Material> orderByTitle(String languageCode) {
+        return (root, query, cb) -> {
+            if (!Long.class.equals(query.getResultType()) && !long.class.equals(query.getResultType())) {
+                Subquery<String> title = query.subquery(String.class);
+                Root<MaterialTranslation> t = title.from(MaterialTranslation.class);
+                title.select(cb.lower(t.get(MaterialTranslation_.title))).where(
+                        cb.equal(t.get(MaterialTranslation_.material), root),
+                        cb.equal(t.get(MaterialTranslation_.language).get(Language_.code), languageCode));
+                query.orderBy(cb.asc(title), cb.asc(root.get(Material_.id)));
+            }
+            return cb.conjunction();
+        };
+    }
+
+    public static Specification<Material> createdByOptional(UUID userId) {
+        return userId == null ? Specification.unrestricted() : createdBy(userId);
     }
 
     // общие фильтры из запроса (без прав доступа и статуса)

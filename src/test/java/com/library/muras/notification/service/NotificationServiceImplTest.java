@@ -6,11 +6,13 @@ import com.library.muras.auth.dal.repository.UserRepository;
 import com.library.muras.catalog.entity.Language;
 import com.library.muras.catalog.entity.Material;
 import com.library.muras.catalog.entity.MaterialTranslation;
+import com.library.muras.catalog.entity.ReviewRemark;
 import com.library.muras.catalog.enums.ReviewDecision;
 import com.library.muras.catalog.enums.ReviewRequestType;
 import com.library.muras.catalog.event.MaterialReviewEvent;
 import com.library.muras.catalog.exception.BadRequestException;
 import com.library.muras.catalog.repository.MaterialRepository;
+import com.library.muras.catalog.repository.ReviewRemarkRepository;
 import com.library.muras.notification.config.MailProperties;
 import com.library.muras.notification.service.impl.NotificationServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,10 +32,12 @@ class NotificationServiceImplTest {
 
     private final UserRepository userRepository = mock(UserRepository.class);
     private final MaterialRepository materialRepository = mock(MaterialRepository.class);
+    private final ReviewRemarkRepository remarkRepository = mock(ReviewRemarkRepository.class);
     private final EmailService emailService = mock(EmailService.class);
     private final NotificationServiceImpl service = new NotificationServiceImpl(userRepository, materialRepository,
-            emailService, new MailProperties(true, "no-reply@muras.kg", "https://muras.kg/admin"));
+            remarkRepository, emailService, new MailProperties(true, "no-reply@muras.kg", "https://muras.kg/admin"));
 
+    private final UUID requestId = UUID.randomUUID();
     private Material material;
     private User owner;
 
@@ -76,7 +80,7 @@ class NotificationServiceImplTest {
 
     @Test
     void ownerLearnsThatMaterialWasReturned() {
-        service.notifyMaterialReview(new MaterialReviewEvent(material.getId(), ReviewRequestType.PUBLISH,
+        service.notifyMaterialReview(new MaterialReviewEvent(material.getId(), requestId, ReviewRequestType.PUBLISH,
                 ReviewDecision.REJECTED, "Нет источника"));
 
         EmailMessage message = sentMessage();
@@ -87,8 +91,34 @@ class NotificationServiceImplTest {
     }
 
     @Test
+    void returnEmailListsRemarksByVersion() {
+        when(remarkRepository.findAllByReviewRequestIdOrderByCreatedAt(requestId)).thenReturn(List.of(
+                remark("en", "Translate the description"),
+                remark(null, "Нужен файл лучшего качества"),
+                remark("ky", "Аталышын оңдоңуз")));
+
+        service.notifyMaterialReview(new MaterialReviewEvent(material.getId(), requestId, ReviewRequestType.PUBLISH,
+                ReviewDecision.REJECTED, null));
+
+        String text = sentMessage().text();
+        assertThat(text).doesNotContain("Комментарий");
+        assertThat(text).containsSubsequence(
+                "Замечания:",
+                "Общие:", "- Нужен файл лучшего качества",
+                "Кыргызская версия:", "- Аталышын оңдоңуз",
+                "Английская версия:", "- Translate the description");
+    }
+
+    private ReviewRemark remark(String version, String text) {
+        ReviewRemark remark = new ReviewRemark();
+        remark.setVersionCode(version);
+        remark.setText(text);
+        return remark;
+    }
+
+    @Test
     void ownerLearnsThatMaterialWasPublished() {
-        service.notifyMaterialReview(new MaterialReviewEvent(material.getId(), ReviewRequestType.PUBLISH,
+        service.notifyMaterialReview(new MaterialReviewEvent(material.getId(), requestId, ReviewRequestType.PUBLISH,
                 ReviewDecision.APPROVED, null));
 
         assertThat(sentMessage().subject()).isEqualTo("Материал опубликован");
@@ -98,7 +128,7 @@ class NotificationServiceImplTest {
     void ownerWithoutEmailIsSkipped() {
         owner.setEmail(null);
 
-        service.notifyMaterialReview(new MaterialReviewEvent(material.getId(), ReviewRequestType.PUBLISH,
+        service.notifyMaterialReview(new MaterialReviewEvent(material.getId(), requestId, ReviewRequestType.PUBLISH,
                 ReviewDecision.APPROVED, null));
 
         verifyNoInteractions(emailService);
@@ -106,7 +136,7 @@ class NotificationServiceImplTest {
 
     @Test
     void superadminsWithEmailGetNewSubmission() {
-        service.notifyMaterialReview(new MaterialReviewEvent(material.getId(), ReviewRequestType.PUBLISH,
+        service.notifyMaterialReview(new MaterialReviewEvent(material.getId(), requestId, ReviewRequestType.PUBLISH,
                 ReviewDecision.PENDING, null));
 
         EmailMessage message = sentMessage();

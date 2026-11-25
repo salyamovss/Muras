@@ -93,8 +93,12 @@ public class SecurityConfig {
                                 "/api/v1/catalog/materials/*/reject",
                                 "/api/v1/catalog/materials/*/deletion-request/approve",
                                 "/api/v1/catalog/materials/*/deletion-request/reject").hasRole("SUPERADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/catalog/materials/*/remarks").hasRole("SUPERADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/catalog/materials/*/remarks/*").hasRole("SUPERADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/catalog/materials")
                                 .access(adminWith(Permission.MATERIAL_EDIT))
+                        .requestMatchers(HttpMethod.POST, "/api/v1/catalog/materials/bulk-submit")
+                                .access(adminWith(Permission.MATERIAL_SUBMIT))
                         .requestMatchers(HttpMethod.POST,
                                 "/api/v1/catalog/materials/*/submit",
                                 "/api/v1/catalog/materials/*/deletion-request")
@@ -107,8 +111,12 @@ public class SecurityConfig {
                                 .hasAuthority(Permission.MATERIAL_EDIT.name())
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/catalog/materials/*")
                                 .hasAuthority(Permission.MATERIAL_EDIT.name())
-                        .requestMatchers(HttpMethod.GET, "/api/v1/catalog/materials/*/review")
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/catalog/materials/*/review",
+                                "/api/v1/catalog/materials/*/reviews",
+                                "/api/v1/catalog/review-requests/my")
                                 .hasAuthority(Permission.REQUEST_HISTORY_VIEW.name())
+                        .requestMatchers("/api/v1/catalog/review-requests").hasRole("SUPERADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/catalog/materials").hasRole("SUPERADMIN")
                         .requestMatchers("/api/v1/catalog/materials/**").hasAnyRole("ADMIN", "SUPERADMIN")
 

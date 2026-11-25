@@ -4,6 +4,7 @@ import com.library.muras.auth.dal.entity.User;
 import com.library.muras.auth.service.impl.CurrentUserService;
 import com.library.muras.catalog.dto.requests.MaterialSaveRequest;
 import com.library.muras.catalog.dto.requests.MaterialTranslationInput;
+import com.library.muras.catalog.dto.requests.RejectPublicationRequest;
 import com.library.muras.catalog.dto.requests.ReviewReasonRequest;
 import com.library.muras.catalog.dto.response.MaterialResponse;
 import com.library.muras.catalog.dto.response.ReviewRequestResponse;
@@ -30,6 +31,7 @@ import com.library.muras.catalog.repository.LanguageRepository;
 import com.library.muras.catalog.repository.MaterialRepository;
 import com.library.muras.catalog.repository.MaterialTranslationRepository;
 import com.library.muras.catalog.repository.OriginalLanguageRepository;
+import com.library.muras.catalog.repository.ReviewRemarkRepository;
 import com.library.muras.catalog.repository.ReviewRequestRepository;
 import com.library.muras.catalog.service.MaterialAccess;
 import com.library.muras.catalog.service.MaterialService;
@@ -62,6 +64,7 @@ public class MaterialServiceImpl implements MaterialService {
     private final MaterialRepository materialRepository;
     private final MaterialTranslationRepository translationRepository;
     private final ReviewRequestRepository reviewRequestRepository;
+    private final ReviewRemarkRepository reviewRemarkRepository;
     private final CountryRepository countryRepository;
     private final CategoryRepository categoryRepository;
     private final LanguageRepository languageRepository;
@@ -171,13 +174,19 @@ public class MaterialServiceImpl implements MaterialService {
 
     @Transactional
     @Override
-    public MaterialResponse rejectPublication(UUID materialId, ReviewReasonRequest request) {
+    public MaterialResponse rejectPublication(UUID materialId, RejectPublicationRequest request) {
         User currentUser = currentUserService.getCurrentUser();
         materialAccess.requireSuperAdmin(currentUser);
         Material material = materialAccess.findVisible(materialId, currentUser);
         requireStatus(material, MaterialStatus.PENDING_REVIEW);
 
-        decidePendingRequest(material, ReviewDecision.REJECTED, currentUser, request.reason());
+        String reason = request == null || isBlank(request.reason()) ? null : request.reason().trim();
+        ReviewRequest pending = findPendingRequest(material);
+        if (reason == null && reviewRemarkRepository.countByReviewRequestId(pending.getId()) == 0) {
+            throw new BadRequestException("Add a reason or remarks to the versions before returning the material");
+        }
+
+        decidePendingRequest(material, ReviewDecision.REJECTED, currentUser, reason);
         material.setMaterialStatus(MaterialStatus.REJECTED);
         return materialMapper.toResponse(materialRepository.save(material));
     }
@@ -253,21 +262,26 @@ public class MaterialServiceImpl implements MaterialService {
         request.setRequestType(type);
         request.setRequestedBy(user);
         request.setRequestReason(reason);
-        reviewRequestRepository.save(request);
-        eventPublisher.publishEvent(new MaterialReviewEvent(material.getId(), type, ReviewDecision.PENDING, reason));
+        ReviewRequest saved = reviewRequestRepository.save(request);
+        eventPublisher.publishEvent(
+                new MaterialReviewEvent(material.getId(), saved.getId(), type, ReviewDecision.PENDING, reason));
     }
 
     private void decidePendingRequest(Material material, ReviewDecision decision, User user, String comment) {
-        ReviewRequest request = reviewRequestRepository
-                .findByMaterialIdAndDecision(material.getId(), ReviewDecision.PENDING)
-                .orElseThrow(() -> new ConflictException("No pending review request for this material"));
+        ReviewRequest request = findPendingRequest(material);
         request.setDecision(decision);
         request.setDecidedBy(user);
         request.setDecisionComment(comment);
         request.setDecidedAt(Instant.now());
         reviewRequestRepository.save(request);
         eventPublisher.publishEvent(
-                new MaterialReviewEvent(material.getId(), request.getRequestType(), decision, comment));
+                new MaterialReviewEvent(material.getId(), request.getId(), request.getRequestType(), decision, comment));
+    }
+
+    private ReviewRequest findPendingRequest(Material material) {
+        return reviewRequestRepository
+                .findByMaterialIdAndDecision(material.getId(), ReviewDecision.PENDING)
+                .orElseThrow(() -> new ConflictException("No pending review request for this material"));
     }
 
     // ---------- справочники и переводы ----------

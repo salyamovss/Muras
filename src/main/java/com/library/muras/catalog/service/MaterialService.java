@@ -1,6 +1,7 @@
 package com.library.muras.catalog.service;
 
 import com.library.muras.catalog.dto.requests.MaterialSaveRequest;
+import com.library.muras.catalog.dto.requests.RejectPublicationRequest;
 import com.library.muras.catalog.dto.requests.ReviewReasonRequest;
 import com.library.muras.catalog.dto.response.MaterialResponse;
 import com.library.muras.catalog.dto.response.ReviewRequestResponse;
@@ -24,7 +25,7 @@ public interface MaterialService {
     MaterialResponse approveAndPublish(UUID materialId);
 
     // PENDING_REVIEW -> REJECTED
-    MaterialResponse rejectPublication(UUID materialId, ReviewReasonRequest request);
+    MaterialResponse rejectPublication(UUID materialId, RejectPublicationRequest request);
 
     // PUBLISHED -> DELETE_REQUESTED
     MaterialResponse requestDeletion(UUID materialId, ReviewReasonRequest request);

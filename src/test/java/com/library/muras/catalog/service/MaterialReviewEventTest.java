@@ -3,6 +3,7 @@ package com.library.muras.catalog.service;
 import com.library.muras.auth.dal.entity.User;
 import com.library.muras.auth.dal.enums.Role;
 import com.library.muras.auth.service.impl.CurrentUserService;
+import com.library.muras.catalog.dto.requests.RejectPublicationRequest;
 import com.library.muras.catalog.dto.requests.ReviewReasonRequest;
 import com.library.muras.catalog.entity.Material;
 import com.library.muras.catalog.entity.ReviewRequest;
@@ -10,8 +11,10 @@ import com.library.muras.catalog.enums.MaterialStatus;
 import com.library.muras.catalog.enums.ReviewDecision;
 import com.library.muras.catalog.enums.ReviewRequestType;
 import com.library.muras.catalog.event.MaterialReviewEvent;
+import com.library.muras.catalog.exception.BadRequestException;
 import com.library.muras.catalog.mapper.MaterialMapper;
 import com.library.muras.catalog.repository.MaterialRepository;
+import com.library.muras.catalog.repository.ReviewRemarkRepository;
 import com.library.muras.catalog.repository.ReviewRequestRepository;
 import com.library.muras.catalog.service.impl.MaterialServiceImpl;
 import org.mockito.Spy;
@@ -28,6 +31,8 @@ import org.springframework.context.ApplicationEventPublisher;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -39,6 +44,7 @@ class MaterialReviewEventTest {
 
     @Mock MaterialRepository materialRepository;
     @Mock ReviewRequestRepository reviewRequestRepository;
+    @Mock ReviewRemarkRepository reviewRemarkRepository;
     @Mock MaterialMapper materialMapper;
     @Mock CurrentUserService currentUserService;
     @Spy MaterialAccess materialAccess = new MaterialAccess(null);
@@ -68,14 +74,51 @@ class MaterialReviewEventTest {
         superAdmin.setRole(Role.SUPERADMIN);
         when(currentUserService.getCurrentUser()).thenReturn(superAdmin);
         ReviewRequest pending = new ReviewRequest();
+        pending.setId(UUID.randomUUID());
         pending.setRequestType(ReviewRequestType.PUBLISH);
         when(reviewRequestRepository.findByMaterialIdAndDecision(material.getId(), ReviewDecision.PENDING))
                 .thenReturn(Optional.of(pending));
 
-        service.rejectPublication(material.getId(), new ReviewReasonRequest("Нет источника"));
+        service.rejectPublication(material.getId(), new RejectPublicationRequest("Нет источника"));
 
         verify(eventPublisher).publishEvent(new MaterialReviewEvent(
-                material.getId(), ReviewRequestType.PUBLISH, ReviewDecision.REJECTED, "Нет источника"));
+                material.getId(), pending.getId(), ReviewRequestType.PUBLISH, ReviewDecision.REJECTED, "Нет источника"));
+    }
+
+    @Test
+    void returnWithoutReasonNeedsRemarks() {
+        ReviewRequest pending = pendingPublishRequestBySuperadmin();
+        when(reviewRemarkRepository.countByReviewRequestId(pending.getId())).thenReturn(0L);
+
+        assertThatThrownBy(() -> service.rejectPublication(material.getId(), new RejectPublicationRequest("  ")))
+                .isInstanceOf(BadRequestException.class);
+        assertThat(material.getMaterialStatus()).isEqualTo(MaterialStatus.PENDING_REVIEW);
+        verifyNoInteractions(eventPublisher);
+    }
+
+    @Test
+    void returnWithRemarksOnly() {
+        ReviewRequest pending = pendingPublishRequestBySuperadmin();
+        when(reviewRemarkRepository.countByReviewRequestId(pending.getId())).thenReturn(2L);
+
+        service.rejectPublication(material.getId(), null);
+
+        assertThat(material.getMaterialStatus()).isEqualTo(MaterialStatus.REJECTED);
+        assertThat(pending.getDecision()).isEqualTo(ReviewDecision.REJECTED);
+        assertThat(pending.getDecisionComment()).isNull();
+    }
+
+    private ReviewRequest pendingPublishRequestBySuperadmin() {
+        User superAdmin = new User();
+        superAdmin.setId(UUID.randomUUID());
+        superAdmin.setRole(Role.SUPERADMIN);
+        when(currentUserService.getCurrentUser()).thenReturn(superAdmin);
+        ReviewRequest pending = new ReviewRequest();
+        pending.setId(UUID.randomUUID());
+        pending.setRequestType(ReviewRequestType.PUBLISH);
+        when(reviewRequestRepository.findByMaterialIdAndDecision(material.getId(), ReviewDecision.PENDING))
+                .thenReturn(Optional.of(pending));
+        return pending;
     }
 
     @Test
@@ -84,10 +127,16 @@ class MaterialReviewEventTest {
         when(currentUserService.getCurrentUser()).thenReturn(owner);
         when(reviewRequestRepository.findByMaterialIdAndDecision(material.getId(), ReviewDecision.PENDING))
                 .thenReturn(Optional.empty());
+        UUID requestId = UUID.randomUUID();
+        when(reviewRequestRepository.save(any())).thenAnswer(inv -> {
+            ReviewRequest request = inv.getArgument(0);
+            request.setId(requestId);
+            return request;
+        });
 
         service.requestDeletion(material.getId(), new ReviewReasonRequest("Дубликат"));
 
         verify(eventPublisher).publishEvent(new MaterialReviewEvent(
-                material.getId(), ReviewRequestType.DELETE, ReviewDecision.PENDING, "Дубликат"));
+                material.getId(), requestId, ReviewRequestType.DELETE, ReviewDecision.PENDING, "Дубликат"));
     }
 }

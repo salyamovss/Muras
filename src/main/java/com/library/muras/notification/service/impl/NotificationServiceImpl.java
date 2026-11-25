@@ -5,11 +5,13 @@ import com.library.muras.auth.dal.enums.Role;
 import com.library.muras.auth.dal.repository.UserRepository;
 import com.library.muras.catalog.entity.Material;
 import com.library.muras.catalog.entity.MaterialTranslation;
+import com.library.muras.catalog.entity.ReviewRemark;
 import com.library.muras.catalog.enums.ReviewDecision;
 import com.library.muras.catalog.enums.ReviewRequestType;
 import com.library.muras.catalog.event.MaterialReviewEvent;
 import com.library.muras.catalog.exception.BadRequestException;
 import com.library.muras.catalog.repository.MaterialRepository;
+import com.library.muras.catalog.repository.ReviewRemarkRepository;
 import com.library.muras.notification.config.MailProperties;
 import com.library.muras.notification.service.EmailMessage;
 import com.library.muras.notification.service.EmailService;
@@ -20,9 +22,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -31,8 +36,15 @@ public class NotificationServiceImpl implements NotificationService {
 
     private static final Map<String, Integer> TITLE_LANGUAGE_ORDER = Map.of("ru", 0, "ky", 1, "en", 2);
 
+    private static final Map<String, String> VERSION_NAMES = Map.of(
+            "ky", "Кыргызская версия",
+            "ru", "Русская версия",
+            "en", "Английская версия",
+            "original", "Версия на языке оригинала");
+
     private final UserRepository userRepository;
     private final MaterialRepository materialRepository;
+    private final ReviewRemarkRepository remarkRepository;
     private final EmailService emailService;
     private final MailProperties mailProperties;
 
@@ -119,9 +131,35 @@ public class NotificationServiceImpl implements NotificationService {
 
         StringBuilder text = new StringBuilder(summary.formatted(titleOf(material))).append('\n');
         appendComment(text, "Комментарий", event.comment());
+        if (publish && !approved) {
+            appendRemarks(text, event.requestId());
+        }
         text.append('\n').append(materialLink(material));
 
         emailService.send(new EmailMessage(List.of(owner.getEmail()), subject, text.toString()));
+    }
+
+    // замечания группируются по версиям; общие (без версии) идут первыми
+    private void appendRemarks(StringBuilder text, UUID requestId) {
+        if (requestId == null) {
+            return;
+        }
+        List<ReviewRemark> remarks = remarkRepository.findAllByReviewRequestIdOrderByCreatedAt(requestId);
+        if (remarks.isEmpty()) {
+            return;
+        }
+        Map<String, List<ReviewRemark>> byVersion = remarks.stream().collect(Collectors.groupingBy(
+                r -> r.getVersionCode() == null ? "" : r.getVersionCode(), LinkedHashMap::new, Collectors.toList()));
+
+        text.append("\nЗамечания:\n");
+        for (String version : List.of("", "ky", "ru", "en", "original")) {
+            List<ReviewRemark> list = byVersion.get(version);
+            if (list == null) {
+                continue;
+            }
+            text.append('\n').append(version.isEmpty() ? "Общие" : VERSION_NAMES.get(version)).append(":\n");
+            list.forEach(r -> text.append("- ").append(r.getText()).append('\n'));
+        }
     }
 
     private List<String> superAdminEmails() {
