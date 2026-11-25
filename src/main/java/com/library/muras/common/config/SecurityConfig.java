@@ -1,5 +1,6 @@
 package com.library.muras.common.config;
 
+import com.library.muras.auth.dal.enums.Permission;
 import com.library.muras.common.config.jwt.JwtAuthenticationFilter;
 import com.library.muras.common.security.CustomUserDetailsService;
 import jakarta.servlet.http.HttpServletResponse;
@@ -15,6 +16,9 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.authorization.AuthorityAuthorizationManager;
+import org.springframework.security.authorization.AuthorizationManager;
+import org.springframework.security.authorization.AuthorizationManagers;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -24,6 +28,7 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -60,8 +65,8 @@ public class SecurityConfig {
                         // auth
                         .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/refresh", "/auth/logout").permitAll()
                         .requestMatchers("/actuator/health", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/auth/register").hasRole("SUPERADMIN")
-                        .requestMatchers("/users/**").hasRole("SUPERADMIN")
+                        .requestMatchers(HttpMethod.POST, "/auth/register").hasAuthority(Permission.USER_MANAGE.name())
+                        .requestMatchers("/users/**").hasAuthority(Permission.USER_MANAGE.name())
                         .requestMatchers(HttpMethod.GET, "/auth/me").authenticated()
 
                         // categories
@@ -78,25 +83,39 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/public/**").permitAll()
 
                         // materials: частные правила раньше общих.
-                        // Кто вообще может вызвать действие решает здесь URL и роль,
+                        // Здесь проверяются роль и права пользователя,
                         // а владелец и статус материала проверяются в MaterialService.
                         .requestMatchers(HttpMethod.POST,
                                 "/api/v1/catalog/materials/*/approve",
                                 "/api/v1/catalog/materials/*/reject",
                                 "/api/v1/catalog/materials/*/deletion-request/approve",
                                 "/api/v1/catalog/materials/*/deletion-request/reject").hasRole("SUPERADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/catalog/materials")
+                                .access(adminWith(Permission.MATERIAL_EDIT))
                         .requestMatchers(HttpMethod.POST,
-                                "/api/v1/catalog/materials",
                                 "/api/v1/catalog/materials/*/submit",
-                                "/api/v1/catalog/materials/*/deletion-request").hasRole("ADMIN")
-                        .requestMatchers("/api/v1/catalog/materials/**").hasAnyRole("ADMIN", "SUPERADMIN")
+                                "/api/v1/catalog/materials/*/deletion-request")
+                                .access(adminWith(Permission.MATERIAL_SUBMIT))
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/catalog/materials/*")
+                                .hasAuthority(Permission.MATERIAL_EDIT.name())
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/catalog/materials/*")
+                                .hasAuthority(Permission.MATERIAL_EDIT.name())
+                        .requestMatchers(HttpMethod.GET, "/api/v1/catalog/materials/*/review")
+                                .hasAuthority(Permission.REQUEST_HISTORY_VIEW.name())
                         .requestMatchers(HttpMethod.GET, "/api/v1/catalog/materials").hasRole("SUPERADMIN")
+                        .requestMatchers("/api/v1/catalog/materials/**").hasAnyRole("ADMIN", "SUPERADMIN")
                         .requestMatchers("/error").permitAll()
 
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
+    }
+
+    private static AuthorizationManager<RequestAuthorizationContext> adminWith(Permission permission) {
+        return AuthorizationManagers.allOf(
+                AuthorityAuthorizationManager.hasRole("ADMIN"),
+                AuthorityAuthorizationManager.hasAuthority(permission.name()));
     }
 
     // фильтр уже стоит в цепочке Security, отдельно в сервлет-контейнер его регистрировать не нужно

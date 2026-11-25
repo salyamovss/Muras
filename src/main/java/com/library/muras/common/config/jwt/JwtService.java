@@ -34,18 +34,13 @@ public class JwtService {
     public String generateToken(Authentication authentication) {
         UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
 
-        String role = userDetails.getAuthorities().stream()
-                .findFirst()
-                .map(auth -> auth.getAuthority().replace("ROLE_", ""))
-                .orElseThrow(() -> new IllegalStateException("User has no authorities"));
-
         Date now = new Date();
         return Jwts.builder()
                 .subject(userDetails.getUsername())
                 .issuedAt(now)
                 .expiration(new Date(now.getTime() + expiration))
                 .claim("userId", userDetails.getId().toString())
-                .claim("role", role)
+                .claim("role", userDetails.getRole().name())
                 .signWith(signingKey)
                 .compact();
     }

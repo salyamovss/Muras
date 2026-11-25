@@ -1,21 +1,28 @@
 package com.library.muras.auth.service.impl;
 
+import com.library.muras.auth.dal.dto.request.RegisterRequest;
+import com.library.muras.auth.dal.dto.request.UpdateAccessRequest;
+import com.library.muras.auth.dal.dto.request.UpdateProfileRequest;
+import com.library.muras.auth.dal.dto.response.UserResponse;
 import com.library.muras.auth.dal.entity.User;
+import com.library.muras.auth.dal.enums.Permission;
 import com.library.muras.auth.dal.enums.Role;
 import com.library.muras.auth.dal.repository.UserRepository;
-import com.library.muras.auth.dal.dto.request.RegisterRequest;
-import com.library.muras.auth.dal.dto.response.UserResponse;
 import com.library.muras.auth.service.RefreshTokenService;
 import com.library.muras.auth.service.UserService;
 import com.library.muras.catalog.exception.BadRequestException;
 import com.library.muras.catalog.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -30,21 +37,33 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public UserResponse createUser(RegisterRequest request) {
-        String username = request.username().trim().toLowerCase();
+        User manager = currentUserService.getCurrentUser();
+        if (request.role() == Role.SUPERADMIN && manager.getRole() != Role.SUPERADMIN) {
+            throw new AccessDeniedException("Only superadmin can create superadmins");
+        }
+
+        String username = request.username().trim().toLowerCase(Locale.ROOT);
         if (userRepository.findByUsernameIgnoreCase(username).isPresent()) {
             throw new BadRequestException("Username already taken");
         }
+        String email = normalizeEmail(request.email());
+        checkEmailFree(email, null);
 
         User user = new User();
         user.setUsername(username);
         user.setPassword(passwordEncoder.encode(request.password()));
+        user.setFullName(request.fullName().trim());
+        user.setEmail(email);
         user.setRole(request.role());
-        user.setCreatedBy(currentUserService.getCurrentUser().getId());
+        user.setPermissions(request.permissions() == null
+                ? Permission.defaultsFor(request.role())
+                : copyOf(request.permissions()));
+        user.setCreatedBy(manager.getId());
 
         try {
             userRepository.saveAndFlush(user);
         } catch (DataIntegrityViolationException e) {
-            throw new BadRequestException("Username already taken");
+            throw new BadRequestException("Username or email already taken");
         }
         return toResponse(user);
     }
@@ -52,7 +71,13 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional(readOnly = true)
     public List<UserResponse> getAll() {
-        return userRepository.findAll().stream().map(this::toResponse).toList();
+        return userRepository.findAllByOrderByCreatedAtAsc().stream().map(this::toResponse).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public UserResponse getById(UUID id) {
+        return toResponse(findUser(id));
     }
 
     @Override
@@ -63,22 +88,45 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public UserResponse updateRole(UUID id, Role role) {
-        User user = findUser(id);
-        if (role != Role.SUPERADMIN) {
+    public UserResponse updateProfile(UUID id, UpdateProfileRequest request) {
+        User user = findManageable(id);
+        String email = normalizeEmail(request.email());
+        checkEmailFree(email, user.getId());
+        user.setFullName(request.fullName().trim());
+        user.setEmail(email);
+        return toResponse(user);
+    }
+
+    @Override
+    @Transactional
+    public UserResponse updateAccess(UUID id, UpdateAccessRequest request) {
+        User user = findManageable(id);
+        User manager = currentUserService.getCurrentUser();
+        if (request.role() == Role.SUPERADMIN && manager.getRole() != Role.SUPERADMIN) {
+            throw new AccessDeniedException("Only superadmin can grant the superadmin role");
+        }
+
+        Set<Permission> permissions = copyOf(request.permissions());
+        boolean staysSuperAdmin = request.role() == Role.SUPERADMIN;
+        if (!staysSuperAdmin) {
             ensureNotLastSuperAdmin(user);
         }
-        user.setRole(role);
-        refreshTokenService.revokeAllForUser(id);
+        if (!staysSuperAdmin || !permissions.contains(Permission.USER_MANAGE)) {
+            ensureNotLastUserManager(user);
+        }
+
+        user.setRole(request.role());
+        user.setPermissions(permissions);
         return toResponse(user);
     }
 
     @Override
     @Transactional
     public UserResponse setEnabled(UUID id, boolean enabled) {
-        User user = findUser(id);
+        User user = findManageable(id);
         if (!enabled) {
             ensureNotLastSuperAdmin(user);
+            ensureNotLastUserManager(user);
             refreshTokenService.revokeAllForUser(id);
         } else {
             user.setFailedAttempts(0);
@@ -91,7 +139,7 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public void setPassword(UUID id, String rawPassword) {
-        User user = findUser(id);
+        User user = findManageable(id);
         user.setPassword(passwordEncoder.encode(rawPassword));
         user.setFailedAttempts(0);
         user.setLockedUntil(null);
@@ -103,6 +151,16 @@ public class UserServiceImpl implements UserService {
                 .orElseThrow(() -> new NotFoundException("User Not Found: " + id));
     }
 
+    // админ с правом управления пользователями работает только с админами
+    private User findManageable(UUID id) {
+        User user = findUser(id);
+        User manager = currentUserService.getCurrentUser();
+        if (user.getRole() == Role.SUPERADMIN && manager.getRole() != Role.SUPERADMIN) {
+            throw new AccessDeniedException("Only superadmin can change superadmins");
+        }
+        return user;
+    }
+
     private void ensureNotLastSuperAdmin(User user) {
         if (user.getRole() == Role.SUPERADMIN && user.isEnabled()
                 && userRepository.countByRoleAndEnabledTrue(Role.SUPERADMIN) <= 1) {
@@ -110,11 +168,37 @@ public class UserServiceImpl implements UserService {
         }
     }
 
+    private void ensureNotLastUserManager(User user) {
+        if (user.getRole() == Role.SUPERADMIN && user.isEnabled() && user.hasPermission(Permission.USER_MANAGE)
+                && userRepository.countActiveWithPermission(Role.SUPERADMIN, Permission.USER_MANAGE) <= 1) {
+            throw new BadRequestException("At least one active SUPERADMIN must keep user management");
+        }
+    }
+
+    private void checkEmailFree(String email, UUID ownerId) {
+        userRepository.findByEmailIgnoreCase(email)
+                .filter(other -> !other.getId().equals(ownerId))
+                .ifPresent(other -> {
+                    throw new BadRequestException("Email already used by another user");
+                });
+    }
+
+    private String normalizeEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private Set<Permission> copyOf(Set<Permission> permissions) {
+        return permissions.isEmpty() ? EnumSet.noneOf(Permission.class) : EnumSet.copyOf(permissions);
+    }
+
     private UserResponse toResponse(User user) {
         return new UserResponse(
                 user.getId(),
                 user.getUsername(),
+                user.getFullName(),
+                user.getEmail(),
                 user.getRole(),
+                copyOf(user.getPermissions()),
                 user.isEnabled(),
                 user.getCreatedAt()
         );

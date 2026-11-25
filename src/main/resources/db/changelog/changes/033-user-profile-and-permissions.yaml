@@ -1,0 +1,71 @@
+databaseChangeLog:
+  - changeSet:
+      id: 033-1-add-user-name-and-email
+      author: Symbat
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: full_name
+                  type: varchar(100)
+              - column:
+                  name: email
+                  type: varchar(255)
+        - sql:
+            sql: CREATE UNIQUE INDEX uq_users_email_lower ON users (lower(email)) WHERE email IS NOT NULL;
+
+  - changeSet:
+      id: 033-2-create-user-permissions-table
+      author: Symbat
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - createTable:
+            tableName: user_permissions
+            columns:
+              - column:
+                  name: user_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_user_permissions_user
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: permission
+                  type: varchar(40)
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: user_permissions
+            columnNames: user_id, permission
+            constraintName: pk_user_permissions
+
+  # существующим пользователям выдаём права по умолчанию для их роли
+  - changeSet:
+      id: 033-3-grant-default-permissions
+      author: Symbat
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: >
+              INSERT INTO user_permissions (user_id, permission)
+              SELECT u.id, p.permission
+              FROM users u
+              JOIN (VALUES
+                  ('ADMIN', 'MATERIAL_EDIT'),
+                  ('ADMIN', 'MATERIAL_SUBMIT'),
+                  ('ADMIN', 'REQUEST_HISTORY_VIEW'),
+                  ('SUPERADMIN', 'MATERIAL_EDIT'),
+                  ('SUPERADMIN', 'MATERIAL_SUBMIT'),
+                  ('SUPERADMIN', 'REQUEST_HISTORY_VIEW'),
+                  ('SUPERADMIN', 'USER_MANAGE')
+              ) AS p(user_role, permission) ON p.user_role = u.user_role
+              ON CONFLICT DO NOTHING;

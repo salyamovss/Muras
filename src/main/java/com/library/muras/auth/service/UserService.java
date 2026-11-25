@@ -1,7 +1,8 @@
 package com.library.muras.auth.service;
 
-import com.library.muras.auth.dal.enums.Role;
 import com.library.muras.auth.dal.dto.request.RegisterRequest;
+import com.library.muras.auth.dal.dto.request.UpdateAccessRequest;
+import com.library.muras.auth.dal.dto.request.UpdateProfileRequest;
 import com.library.muras.auth.dal.dto.response.UserResponse;
 
 import java.util.List;
@@ -12,9 +13,13 @@ public interface UserService {
 
     List<UserResponse> getAll();
 
+    UserResponse getById(UUID id);
+
     UserResponse getCurrent();
 
-    UserResponse updateRole(UUID id, Role role);
+    UserResponse updateProfile(UUID id, UpdateProfileRequest request);
+
+    UserResponse updateAccess(UUID id, UpdateAccessRequest request);
 
     UserResponse setEnabled(UUID id, boolean enabled);
 
