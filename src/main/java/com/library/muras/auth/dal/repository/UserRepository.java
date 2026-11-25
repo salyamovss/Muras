@@ -18,6 +18,10 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     List<User> findAllByOrderByCreatedAtAsc();
 
+    List<User> findAllByRoleAndEnabledTrue(Role role);
+
+    List<User> findAllByEnabledTrueAndIdNot(UUID id);
+
     long countByRoleAndEnabledTrue(Role role);
 
     @Query("select count(u) from User u where u.enabled = true and u.role = :role and :permission member of u.permissions")

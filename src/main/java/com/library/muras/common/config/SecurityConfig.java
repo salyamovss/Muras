@@ -77,6 +77,7 @@ public class SecurityConfig {
 
                         // справочник языков оригинала: список нужен и админам, и сайту
                         .requestMatchers(HttpMethod.GET, "/api/v1/original-languages").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/original-languages/requests").hasRole("ADMIN")
                         .requestMatchers("/api/v1/original-languages", "/api/v1/original-languages/**").hasRole("SUPERADMIN")
 
                         // публичный каталог для сайта (появится вместе со списками); только чтение
@@ -104,6 +105,10 @@ public class SecurityConfig {
                                 .hasAuthority(Permission.REQUEST_HISTORY_VIEW.name())
                         .requestMatchers(HttpMethod.GET, "/api/v1/catalog/materials").hasRole("SUPERADMIN")
                         .requestMatchers("/api/v1/catalog/materials/**").hasAnyRole("ADMIN", "SUPERADMIN")
+
+                        // переписка админов и суперадминов по почте
+                        .requestMatchers("/api/v1/messages/**").hasAnyRole("ADMIN", "SUPERADMIN")
+
                         .requestMatchers("/error").permitAll()
 
                         .anyRequest().authenticated()

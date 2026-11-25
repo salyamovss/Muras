@@ -4,6 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.mail.MailException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
@@ -79,6 +80,14 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.FORBIDDEN)
                 .body(Map.of("status", 403, "error", "Forbidden", "message", "Access denied"));
+    }
+
+    @ExceptionHandler(MailException.class)
+    public ResponseEntity<String> handleMail(MailException ex) {
+        log.error("Mail sending failed", ex);
+        return ResponseEntity
+                .status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body("Email could not be sent, try again later");
     }
 
     @ExceptionHandler(AuthenticationException.class)
