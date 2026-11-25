@@ -16,6 +16,7 @@ import com.library.muras.catalog.mapper.MaterialMapper;
 import com.library.muras.catalog.mapper.PublicMaterialMapper;
 import com.library.muras.catalog.repository.MaterialRepository;
 import com.library.muras.catalog.repository.StatusCount;
+import com.library.muras.catalog.search.SearchQuery;
 import com.library.muras.catalog.service.MaterialQueryService;
 import com.library.muras.catalog.service.OriginalLanguageService;
 import com.library.muras.catalog.specification.MaterialSpecification;
@@ -118,17 +119,29 @@ public class MaterialQueryServiceImpl implements MaterialQueryService {
     // dateProperty: по какой дате «новые/старые», defaultProperty: сортировка по умолчанию (сначала свежие)
     private Page<Material> find(Specification<Material> spec, MaterialFilterRequest filters, int page, int size,
                                 String dateProperty, String defaultProperty) {
-        MaterialSort sort = filters == null || filters.getSort() == null ? MaterialSort.UPDATED : filters.getSort();
+        MaterialSort sort = sortOf(filters);
         Sort order = switch (sort) {
             case UPDATED -> Sort.by(Sort.Direction.DESC, defaultProperty);
             case NEWEST -> Sort.by(Sort.Direction.DESC, dateProperty);
             case OLDEST -> Sort.by(Sort.Direction.ASC, dateProperty);
-            case TITLE -> Sort.unsorted();
+            case TITLE, RELEVANCE -> Sort.unsorted();
         };
         if (sort == MaterialSort.TITLE) {
             spec = spec.and(MaterialSpecification.orderByTitle(titleLanguage(filters.getLang())));
+        } else if (sort == MaterialSort.RELEVANCE) {
+            spec = spec.and(MaterialSpecification.orderByRelevance(filters.getSearch(), defaultProperty));
         }
         return materialRepository.findAll(spec, Pages.of(page, size, order));
+    }
+
+    private MaterialSort sortOf(MaterialFilterRequest filters) {
+        if (filters == null) {
+            return MaterialSort.UPDATED;
+        }
+        if (filters.getSort() != null) {
+            return filters.getSort();
+        }
+        return SearchQuery.parse(filters.getSearch()).isEmpty() ? MaterialSort.UPDATED : MaterialSort.RELEVANCE;
     }
 
     private String titleLanguage(String lang) {
