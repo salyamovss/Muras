@@ -1,7 +1,9 @@
 package com.library.muras.catalog.exception;
 
 import com.library.muras.common.storage.StorageException;
+import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+import java.sql.SQLException;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -119,6 +122,34 @@ public class GlobalExceptionHandler {
     // Всё остальное. Если это стандартное исключение Spring MVC (405, 415, 404 на несуществующий
     // путь, нет параметра и т.п.), отдаём его собственный статус. Остальное - реальный сбой:
     // пишем stack trace в консоль и отвечаем 500 (раньше такие ошибки выглядели как 401).
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<String> handleConstraintViolation(ConstraintViolationException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
+    }
+
+    // ограничение базы сработало раньше проверок в сервисе: отвечаем 400/409, а не 500
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<String> handleDataIntegrity(DataIntegrityViolationException ex) {
+        log.warn("Data integrity violation: {}", ex.getMostSpecificCause().getMessage());
+        String sqlState = sqlState(ex);
+        if ("23505".equals(sqlState)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("Such a record already exists");
+        }
+        if ("23503".equals(sqlState)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("The record is linked to other data");
+        }
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("A required field is missing or has an invalid value");
+    }
+
+    private static String sqlState(Throwable ex) {
+        for (Throwable t = ex; t != null; t = t.getCause()) {
+            if (t instanceof SQLException sql && sql.getSQLState() != null) {
+                return sql.getSQLState();
+            }
+        }
+        return null;
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<String> handleUnexpected(Exception ex) {
         if (ex instanceof ErrorResponse errorResponse) {

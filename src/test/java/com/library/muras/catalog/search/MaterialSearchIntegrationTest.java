@@ -123,6 +123,24 @@ class MaterialSearchIntegrationTest {
                 .containsExactly("Саякбай Каралаев");
     }
 
+    @Test
+    void draftWithoutCountryIsSavedAndIndexed() {
+        jdbc.update("""
+                INSERT INTO materials (id, slug, original_language_code, material_status, created_at, created_by_user_id)
+                VALUES (gen_random_uuid(), 'no-country', 'ky', 'DRAFT', now(), (SELECT id FROM users LIMIT 1))
+                """);
+        jdbc.update("""
+                INSERT INTO material_translations (id, material_id, language_code, title, created_at)
+                SELECT gen_random_uuid(), id, 'ru', 'Черновик без страны', now() FROM materials WHERE slug = 'no-country'
+                """);
+
+        Integer indexed = jdbc.queryForObject("""
+                SELECT count(*) FROM material_search s JOIN materials m ON m.id = s.material_id
+                WHERE m.slug = 'no-country' AND s.document IS NOT NULL
+                """, Integer.class);
+        assertThat(indexed).isEqualTo(1);
+    }
+
     private List<String> publicSearch(String search) {
         Specification<Material> spec = MaterialSpecification.isPublished()
                 .and(MaterialSpecification.matchesSearch(search))

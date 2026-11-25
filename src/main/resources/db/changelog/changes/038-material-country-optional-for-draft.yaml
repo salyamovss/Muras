@@ -1,0 +1,10 @@
+databaseChangeLog:
+  # Черновик можно сохранить без страны, она проверяется при отправке на проверку
+  - changeSet:
+      id: 038-material-country-optional-for-draft
+      author: Symbat
+      changes:
+        - dropNotNullConstraint:
+            tableName: materials
+            columnName: country_id
+            columnDataType: uuid
