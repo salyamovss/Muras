@@ -1,6 +1,6 @@
 package com.library.muras.catalog.controllers;
 
-import com.library.muras.catalog.dto.requests.CategoryCreateRequest;
+import com.library.muras.catalog.dto.requests.CategorySaveRequest;
 import com.library.muras.catalog.dto.response.CategoryResponse;
 import com.library.muras.catalog.service.CategoryService;
 import com.library.muras.common.config.SecurityConfig;
@@ -16,19 +16,23 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(CategoryController.class)
 @Import(SecurityConfig.class)
 class CategoryControllerTest {
 
-    private static final String CREATE_BODY = """
-            {"slug":"traditional-knowledge","translations":[{"languageCode":"ru","name":"Традиционные знания"}]}
+    private static final String BODY = """
+            {"slug":"traditional-knowledge",
+             "names":{"ky":"Салттуу билим","ru":"Традиционные знания","en":"Traditional knowledge"}}
             """;
 
     @Autowired MockMvc mvc;
@@ -36,64 +40,106 @@ class CategoryControllerTest {
     @MockitoBean JwtService jwtService;
     @MockitoBean CustomUserDetailsService customUserDetailsService;
 
+    private static CategoryResponse response(UUID id) {
+        return new CategoryResponse(id, "traditional-knowledge", Map.of("en", "Traditional knowledge"), true, 4);
+    }
+
     @Test
     @WithMockUser(roles = "SUPERADMIN")
-    void superadminCreatesCategoryOnCollectionUrl() throws Exception {
-        when(categoryService.createCategory(any(CategoryCreateRequest.class)))
-                .thenReturn(new CategoryResponse(UUID.randomUUID(), "traditional-knowledge", List.of()));
+    void superadminCreatesCategory() throws Exception {
+        when(categoryService.create(any(CategorySaveRequest.class))).thenReturn(response(UUID.randomUUID()));
 
-        mvc.perform(post("/api/v1/categories").contentType(MediaType.APPLICATION_JSON).content(CREATE_BODY))
-                .andExpect(status().isCreated());
-        verify(categoryService).createCategory(any());
+        mvc.perform(post("/api/v1/categories").contentType(MediaType.APPLICATION_JSON).content(BODY))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.materialsCount").value(4));
+    }
+
+    @Test
+    @WithMockUser(roles = "SUPERADMIN")
+    void namesInAllMainLanguagesAreRequired() throws Exception {
+        mvc.perform(post("/api/v1/categories").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"slug\":\"history\",\"names\":{\"ru\":\"История\"}}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.names").exists());
+        verifyNoInteractions(categoryService);
+    }
+
+    @Test
+    @WithMockUser(roles = "SUPERADMIN")
+    void slugMustBeLatin() throws Exception {
+        mvc.perform(post("/api/v1/categories").contentType(MediaType.APPLICATION_JSON)
+                        .content(BODY.replace("traditional-knowledge", "Традиции")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.slug").exists());
+        verifyNoInteractions(categoryService);
     }
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    void adminCannotCreateCategory() throws Exception {
-        mvc.perform(post("/api/v1/categories").contentType(MediaType.APPLICATION_JSON).content(CREATE_BODY))
+    void adminCanReadButNotChange() throws Exception {
+        when(categoryService.search(null)).thenReturn(List.of());
+        UUID id = UUID.randomUUID();
+
+        mvc.perform(get("/api/v1/categories")).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/categories").contentType(MediaType.APPLICATION_JSON).content(BODY))
                 .andExpect(status().isForbidden());
-        verifyNoInteractions(categoryService);
+        mvc.perform(put("/api/v1/categories/" + id).contentType(MediaType.APPLICATION_JSON).content(BODY))
+                .andExpect(status().isForbidden());
+        mvc.perform(patch("/api/v1/categories/" + id + "/visibility").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"visible\":false}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/api/v1/categories/" + id)).andExpect(status().isForbidden());
+
+        verify(categoryService).search(null);
+        verifyNoMoreInteractions(categoryService);
     }
 
     @Test
-    void anonymousCannotCreateCategory() throws Exception {
-        mvc.perform(post("/api/v1/categories").contentType(MediaType.APPLICATION_JSON).content(CREATE_BODY))
-                .andExpect(status().isUnauthorized());
+    void anonymousCannotReadAdminList() throws Exception {
+        mvc.perform(get("/api/v1/categories")).andExpect(status().isUnauthorized());
         verifyNoInteractions(categoryService);
-    }
-
-    @Test
-    @WithMockUser(roles = "ADMIN")
-    void oldCreateUrlWithIdNoLongerCreates() throws Exception {
-        // раньше создание висело на POST /categories/{id} и обходило проверку роли
-        mvc.perform(post("/api/v1/categories/" + UUID.randomUUID())
-                        .contentType(MediaType.APPLICATION_JSON).content(CREATE_BODY))
-                .andExpect(status().is4xxClientError());
-        verifyNoInteractions(categoryService);
-    }
-
-    @Test
-    void getByIdBindsPathVariable() throws Exception {
-        UUID id = UUID.randomUUID();
-        when(categoryService.getCategoryById(id)).thenReturn(new CategoryResponse(id, "slug", List.of()));
-
-        mvc.perform(get("/api/v1/categories/" + id)).andExpect(status().isOk());
-        verify(categoryService).getCategoryById(id);
     }
 
     @Test
     @WithMockUser(roles = "SUPERADMIN")
-    void deleteBindsPathVariable() throws Exception {
-        UUID id = UUID.randomUUID();
+    void searchIsPassedToService() throws Exception {
+        when(categoryService.search("трад")).thenReturn(List.of(response(UUID.randomUUID())));
 
-        mvc.perform(delete("/api/v1/categories/" + id)).andExpect(status().isNoContent());
-        verify(categoryService).deleteCategory(id);
+        mvc.perform(get("/api/v1/categories").param("search", "трад"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].slug").value("traditional-knowledge"));
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
-    void adminCannotDeleteCategory() throws Exception {
-        mvc.perform(delete("/api/v1/categories/" + UUID.randomUUID())).andExpect(status().isForbidden());
+    @WithMockUser(roles = "SUPERADMIN")
+    void superadminTogglesVisibility() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(categoryService.setVisible(id, false)).thenReturn(response(id));
+
+        mvc.perform(patch("/api/v1/categories/" + id + "/visibility").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"visible\":false}"))
+                .andExpect(status().isOk());
+        verify(categoryService).setVisible(id, false);
+    }
+
+    @Test
+    @WithMockUser(roles = "SUPERADMIN")
+    void visibilityValueIsRequired() throws Exception {
+        mvc.perform(patch("/api/v1/categories/" + UUID.randomUUID() + "/visibility")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
         verifyNoInteractions(categoryService);
+    }
+
+    @Test
+    @WithMockUser(roles = "SUPERADMIN")
+    void superadminUpdatesAndDeletes() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(categoryService.update(eq(id), any())).thenReturn(response(id));
+
+        mvc.perform(put("/api/v1/categories/" + id).contentType(MediaType.APPLICATION_JSON).content(BODY))
+                .andExpect(status().isOk());
+        mvc.perform(delete("/api/v1/categories/" + id)).andExpect(status().isNoContent());
+        verify(categoryService).delete(id);
     }
 }

@@ -69,16 +69,18 @@ public class SecurityConfig {
                         .requestMatchers("/users/**").hasAuthority(Permission.USER_MANAGE.name())
                         .requestMatchers(HttpMethod.GET, "/auth/me").authenticated()
 
-                        // categories
-                        .requestMatchers(HttpMethod.POST, "/api/v1/categories").hasRole("SUPERADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/categories/**").hasRole("SUPERADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/v1/categories/**").hasRole("SUPERADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/v1/categories", "/api/v1/categories/**").permitAll()
-
-                        // справочник языков оригинала: список нужен и админам, и сайту
-                        .requestMatchers(HttpMethod.GET, "/api/v1/original-languages").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/original-languages/requests").hasRole("ADMIN")
-                        .requestMatchers("/api/v1/original-languages", "/api/v1/original-languages/**").hasRole("SUPERADMIN")
+                        // справочники: читают админы и суперадмин, меняет только суперадмин.
+                        // Сайт берёт видимые записи из /api/v1/public/**
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/countries/**",
+                                "/api/v1/categories/**",
+                                "/api/v1/original-languages/**",
+                                "/api/v1/material-types/**").hasAnyRole("ADMIN", "SUPERADMIN")
+                        .requestMatchers(
+                                "/api/v1/countries/**",
+                                "/api/v1/categories/**",
+                                "/api/v1/original-languages/**").hasRole("SUPERADMIN")
 
                         // публичный каталог для сайта (появится вместе со списками); только чтение
                         .requestMatchers(HttpMethod.GET, "/api/v1/public/**").permitAll()

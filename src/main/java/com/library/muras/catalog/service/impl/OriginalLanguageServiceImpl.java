@@ -5,20 +5,23 @@ import com.library.muras.catalog.dto.requests.OriginalLanguageCreateRequest;
 import com.library.muras.catalog.dto.requests.OriginalLanguageRequest;
 import com.library.muras.catalog.dto.requests.OriginalLanguageUpdateRequest;
 import com.library.muras.catalog.dto.response.OriginalLanguageResponse;
+import com.library.muras.catalog.dto.response.PublicReferenceResponse;
 import com.library.muras.catalog.entity.OriginalLanguage;
 import com.library.muras.catalog.exception.BadRequestException;
 import com.library.muras.catalog.exception.ConflictException;
 import com.library.muras.catalog.exception.NotFoundException;
 import com.library.muras.catalog.repository.MaterialRepository;
 import com.library.muras.catalog.repository.OriginalLanguageRepository;
+import com.library.muras.catalog.repository.UsageCount;
 import com.library.muras.catalog.service.OriginalLanguageService;
+import com.library.muras.common.TextUtils;
 import com.library.muras.notification.service.NotificationService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -30,10 +33,17 @@ public class OriginalLanguageServiceImpl implements OriginalLanguageService {
 
     @Transactional(readOnly = true)
     @Override
-    public List<OriginalLanguageResponse> getAll() {
-        return originalLanguageRepository.findAll(Sort.by("name")).stream()
-                .map(this::toResponse)
+    public List<OriginalLanguageResponse> search(String search) {
+        Map<String, Long> counts = UsageCount.toMap(materialRepository.countByOriginalLanguage());
+        return originalLanguageRepository.search(TextUtils.containsPattern(search)).stream()
+                .map(language -> toResponse(language, counts.getOrDefault(language.getCode(), 0L)))
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public OriginalLanguageResponse getByCode(String code) {
+        return toResponse(find(code));
     }
 
     @Transactional
@@ -43,16 +53,28 @@ public class OriginalLanguageServiceImpl implements OriginalLanguageService {
         if (originalLanguageRepository.existsById(code)) {
             throw new ConflictException("Original language already exists: " + code);
         }
-        OriginalLanguage saved = originalLanguageRepository.save(
-                new OriginalLanguage(code, request.name().trim()));
-        return toResponse(saved);
+        OriginalLanguage language = new OriginalLanguage(code, TextUtils.trimValues(request.names()));
+        language.setVisible(request.visible() == null || request.visible());
+        return toResponse(originalLanguageRepository.save(language), 0);
     }
 
     @Transactional
     @Override
     public OriginalLanguageResponse update(String code, OriginalLanguageUpdateRequest request) {
         OriginalLanguage language = find(code);
-        language.setName(request.name().trim());
+        language.getNames().clear();
+        language.getNames().putAll(TextUtils.trimValues(request.names()));
+        if (request.visible() != null) {
+            language.setVisible(request.visible());
+        }
+        return toResponse(originalLanguageRepository.save(language));
+    }
+
+    @Transactional
+    @Override
+    public OriginalLanguageResponse setVisible(String code, boolean visible) {
+        OriginalLanguage language = find(code);
+        language.setVisible(visible);
         return toResponse(originalLanguageRepository.save(language));
     }
 
@@ -82,13 +104,25 @@ public class OriginalLanguageServiceImpl implements OriginalLanguageService {
         return value == null || value.isBlank() ? null : value.trim();
     }
 
+    @Transactional(readOnly = true)
+    @Override
+    public List<PublicReferenceResponse> getVisible() {
+        return originalLanguageRepository.findByVisibleTrueOrderByCode().stream()
+                .map(l -> new PublicReferenceResponse(l.getCode(), Map.copyOf(l.getNames())))
+                .toList();
+    }
+
     private OriginalLanguage find(String code) {
         return originalLanguageRepository.findById(code)
                 .orElseThrow(() -> new NotFoundException("Original language not found: " + code));
     }
 
     private OriginalLanguageResponse toResponse(OriginalLanguage language) {
-        return new OriginalLanguageResponse(
-                language.getCode(), language.getName(), OriginalLanguageService.isMain(language.getCode()));
+        return toResponse(language, materialRepository.countByOriginalLanguageCodeAndEnabledTrue(language.getCode()));
+    }
+
+    private OriginalLanguageResponse toResponse(OriginalLanguage language, long materialsCount) {
+        return new OriginalLanguageResponse(language.getCode(), Map.copyOf(language.getNames()),
+                OriginalLanguageService.isMain(language.getCode()), language.isVisible(), materialsCount);
     }
 }

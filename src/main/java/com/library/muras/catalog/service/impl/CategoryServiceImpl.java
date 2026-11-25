@@ -1,116 +1,111 @@
 package com.library.muras.catalog.service.impl;
 
-import com.library.muras.catalog.dto.requests.CategoryCreateRequest;
-import com.library.muras.catalog.dto.requests.CategoryTranslationCreateRequest;
+import com.library.muras.catalog.dto.requests.CategorySaveRequest;
 import com.library.muras.catalog.dto.response.CategoryResponse;
+import com.library.muras.catalog.dto.response.PublicCategoryResponse;
 import com.library.muras.catalog.entity.Category;
-import com.library.muras.catalog.entity.CategoryTranslation;
-import com.library.muras.catalog.entity.Language;
-import com.library.muras.catalog.entity.Material;
-import com.library.muras.catalog.exception.BadRequestException;
 import com.library.muras.catalog.exception.ConflictException;
 import com.library.muras.catalog.exception.NotFoundException;
-import com.library.muras.catalog.mapper.CategoryMapper;
 import com.library.muras.catalog.repository.CategoryRepository;
-import com.library.muras.catalog.repository.CategoryTranslationRepository;
-import com.library.muras.catalog.repository.LanguageRepository;
 import com.library.muras.catalog.repository.MaterialRepository;
+import com.library.muras.catalog.repository.UsageCount;
 import com.library.muras.catalog.service.CategoryService;
+import com.library.muras.common.TextUtils;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.*;
-import java.util.stream.Collectors;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class CategoryServiceImpl implements CategoryService {
     private final CategoryRepository categoryRepository;
-    private final CategoryTranslationRepository translationRepository;
-    private final LanguageRepository languageRepository;
-    private final CategoryMapper categoryMapper;
     private final MaterialRepository materialRepository;
 
+    @Transactional(readOnly = true)
+    @Override
+    public List<CategoryResponse> search(String search) {
+        Map<UUID, Long> counts = UsageCount.toMap(materialRepository.countByCategory());
+        return categoryRepository.search(TextUtils.containsPattern(search)).stream()
+                .map(category -> toResponse(category, counts.getOrDefault(category.getId(), 0L)))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public CategoryResponse getById(UUID id) {
+        return toResponse(find(id));
+    }
+
     @Transactional
     @Override
-    public CategoryResponse createCategory(CategoryCreateRequest request) {
+    public CategoryResponse create(CategorySaveRequest request) {
         if (categoryRepository.existsBySlug(request.slug())) {
-            throw new BadRequestException(
-                    "Category with this slug already exists: " + request.slug()
-            );
+            throw new ConflictException("Category already exists: " + request.slug());
         }
-        Category category = categoryMapper.toEntity(request);
-        List<CategoryTranslation> translations = new ArrayList<>();
-        Set<String> languageCodes = new HashSet<>();
-
-        for (CategoryTranslationCreateRequest translationRequest : request.translations()) {
-            String languageCode = translationRequest.languageCode();
-            if (!languageCodes.add(languageCode)) {
-                throw new BadRequestException(
-                        "Duplicate language code: " + languageCode
-                );
-            }
-            Language language = languageRepository.findById(languageCode)
-                    .orElseThrow(() -> new NotFoundException(
-                            "Language not found: " + languageCode
-                    ));
-            CategoryTranslation translation = new CategoryTranslation();
-
-            translation.setCategory(category);
-            translation.setLanguage(language);
-            translation.setName(translationRequest.name());
-
-            translations.add(translation);
-        }
-        Category savedCategory = categoryRepository.save(category);
-        translations.forEach(translation ->
-                translation.setCategory(savedCategory)
-        );
-        translationRepository.saveAll(translations);
-
-        savedCategory.getTranslations().addAll(translations);
-        return categoryMapper.toResponse(savedCategory);
-    }
-
-    // переводы грузятся лениво, а open-in-view выключен, поэтому нужна транзакция
-    @Transactional(readOnly = true)
-    @Override
-    public CategoryResponse getCategoryById(UUID categoryId) {
-        Category category = categoryRepository.findById(categoryId)
-                .orElseThrow(() -> new NotFoundException("Category Not Found " + categoryId));
-        if (category.getTranslations() == null) {
-            throw new BadRequestException("Translations are null");
-        }
-        return categoryMapper.toResponse(category);
-    }
-    @Transactional(readOnly = true)
-    @Override
-    public Page<CategoryResponse> getCategories(int page, int size) {
-        Pageable pageable = PageRequest.of(
-                page,
-                size,
-                Sort.by(Sort.Direction.ASC, "slug")
-        );
-        Page<Category> categories = categoryRepository.findAll(pageable);
-        Page<CategoryResponse> pages = categories.map(categoryMapper::toResponse);
-        return pages;
+        Category category = new Category();
+        category.setSlug(request.slug());
+        category.setNames(TextUtils.trimValues(request.names()));
+        category.setVisible(request.visible() == null || request.visible());
+        return toResponse(categoryRepository.save(category), 0);
     }
 
     @Transactional
     @Override
-    public void deleteCategory(UUID categoryId) {
-        Category category = categoryRepository.findById(categoryId)
-                .orElseThrow(() -> new NotFoundException("Category Not Found " + categoryId));
-        boolean hasCategory = materialRepository.existsByCategories_Id(categoryId);
-        if (hasCategory) {
-            throw new ConflictException("Category is in use");
+    public CategoryResponse update(UUID id, CategorySaveRequest request) {
+        Category category = find(id);
+        if (categoryRepository.existsBySlugAndIdNot(request.slug(), id)) {
+            throw new ConflictException("Category already exists: " + request.slug());
         }
-        translationRepository.deleteAllByCategory_Id(categoryId);
+        category.setSlug(request.slug());
+        category.getNames().clear();
+        category.getNames().putAll(TextUtils.trimValues(request.names()));
+        if (request.visible() != null) {
+            category.setVisible(request.visible());
+        }
+        return toResponse(categoryRepository.save(category));
+    }
+
+    @Transactional
+    @Override
+    public CategoryResponse setVisible(UUID id, boolean visible) {
+        Category category = find(id);
+        category.setVisible(visible);
+        return toResponse(categoryRepository.save(category));
+    }
+
+    @Transactional
+    @Override
+    public void delete(UUID id) {
+        Category category = find(id);
+        if (materialRepository.existsByCategories_Id(id)) {
+            throw new ConflictException("Category is in use: " + category.getSlug());
+        }
         categoryRepository.delete(category);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public List<PublicCategoryResponse> getVisible() {
+        return categoryRepository.findByVisibleTrueOrderBySlug().stream()
+                .map(c -> new PublicCategoryResponse(c.getId(), c.getSlug(), Map.copyOf(c.getNames())))
+                .toList();
+    }
+
+    private Category find(UUID id) {
+        return categoryRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Category not found: " + id));
+    }
+
+    private CategoryResponse toResponse(Category category) {
+        return toResponse(category, materialRepository.countByCategories_IdAndEnabledTrue(category.getId()));
+    }
+
+    private CategoryResponse toResponse(Category category, long materialsCount) {
+        return new CategoryResponse(category.getId(), category.getSlug(), Map.copyOf(category.getNames()),
+                category.isVisible(), materialsCount);
     }
 }

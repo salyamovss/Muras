@@ -6,6 +6,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
 
 import java.util.Optional;
 import java.util.List;
@@ -18,6 +19,31 @@ public interface MaterialRepository extends JpaRepository<Material, UUID>, JpaSp
     boolean existsByCategories_Id(UUID categoryId);
 
     boolean existsByOriginalLanguageCode(String originalLanguageCode);
+
+    boolean existsByCountry_Id(UUID countryId);
+
+    // счётчики для справочников, удалённые материалы не считаем
+    @Query("select m.country.id as id, count(m) as total from Material m " +
+            "where m.enabled = true and m.country is not null group by m.country.id")
+    List<UsageCount<UUID>> countByCountry();
+
+    @Query("select c.id as id, count(m) as total from Material m join m.categories c " +
+            "where m.enabled = true group by c.id")
+    List<UsageCount<UUID>> countByCategory();
+
+    @Query("select m.originalLanguageCode as id, count(m) as total from Material m " +
+            "where m.enabled = true group by m.originalLanguageCode")
+    List<UsageCount<String>> countByOriginalLanguage();
+
+    @Query("select m.materialType.code as id, count(m) as total from Material m " +
+            "where m.enabled = true group by m.materialType.code")
+    List<UsageCount<String>> countByMaterialType();
+
+    long countByCountry_IdAndEnabledTrue(UUID countryId);
+
+    long countByCategories_IdAndEnabledTrue(UUID categoryId);
+
+    long countByOriginalLanguageCodeAndEnabledTrue(String originalLanguageCode);
 
     Page<Material> findByMaterialStatusAndEnabledTrue(MaterialStatus status, Pageable pageable);
 
