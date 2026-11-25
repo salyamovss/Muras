@@ -36,6 +36,15 @@ class SmtpEmailServiceTest {
     }
 
     @Test
+    void subjectCannotAddHeaders() {
+        service(true).send(new EmailMessage(List.of("a@muras.kg"), "Тема\r\nBcc: x@evil.test", "Текст"));
+
+        ArgumentCaptor<SimpleMailMessage[]> captor = ArgumentCaptor.forClass(SimpleMailMessage[].class);
+        verify(mailSender).send(captor.capture());
+        assertThat(captor.getValue()[0].getSubject()).isEqualTo("[Мурас] Тема Bcc: x@evil.test");
+    }
+
+    @Test
     void doesNothingWhenMailIsDisabled() {
         service(false).send(new EmailMessage(List.of("a@muras.kg"), "Тема", "Текст"));
 

@@ -41,11 +41,16 @@ public class SmtpEmailService implements EmailService {
         SimpleMailMessage mail = new SimpleMailMessage();
         mail.setFrom(properties.from());
         mail.setTo(address);
-        mail.setSubject(SUBJECT_PREFIX + message.subject());
+        mail.setSubject(SUBJECT_PREFIX + singleLine(message.subject()));
         mail.setText(message.text());
         if (message.replyTo() != null) {
             mail.setReplyTo(message.replyTo());
         }
         return mail;
+    }
+
+    // перевод строки в теме позволил бы дописать в письмо свои заголовки
+    private static String singleLine(String subject) {
+        return subject.replaceAll("[\\r\\n]+", " ").strip();
     }
 }
