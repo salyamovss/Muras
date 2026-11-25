@@ -3,9 +3,11 @@ package com.library.muras.catalog.specification;
 import com.library.muras.catalog.dto.requests.MaterialFilterRequest;
 import com.library.muras.catalog.entity.*;
 import com.library.muras.catalog.enums.MaterialStatus;
+import com.library.muras.catalog.search.SearchQuery;
 import jakarta.persistence.criteria.CommonAbstractCriteria;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Order;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
@@ -72,28 +74,56 @@ public final class MaterialSpecification {
                 cb.equal(root.join(Material_.categories).get(Category_.id), categoryId);
     }
 
-    // переводов у материала несколько, поэтому ищем через EXISTS (JOIN дал бы дубли строк)
+    // полнотекстовый поиск по индексу material_search: все языковые версии, оригинал,
+    // авторы, ключевые слова, категории, страна, место и период. Слова ищутся по началу,
+    // с учётом словоформ (ru, en) и небольших опечаток
     public static Specification<Material> matchesSearch(String search) {
-        if (search == null || search.isBlank()) {
+        SearchQuery searchQuery = SearchQuery.parse(search);
+        if (searchQuery.isEmpty()) {
             return Specification.unrestricted();
         }
-        String pattern = "%" + escapeLike(limitSearch(search).toLowerCase(Locale.ROOT)) + "%";
         return (root, query, cb) -> {
             Subquery<Integer> sub = query.subquery(Integer.class);
-            Root<MaterialTranslation> t = sub.from(MaterialTranslation.class);
+            Root<MaterialSearch> s = sub.from(MaterialSearch.class);
             sub.select(cb.literal(1)).where(
-                    cb.equal(t.get(MaterialTranslation_.material), root),
-                    cb.or(
-                            cb.like(cb.lower(t.get(MaterialTranslation_.title)), pattern, '\\'),
-                            cb.like(cb.lower(t.get(MaterialTranslation_.keywords)), pattern, '\\'),
-                            cb.like(cb.lower(t.get(MaterialTranslation_.authorName)), pattern, '\\')
-                    )
-            );
-            return cb.or(
-                    cb.exists(sub),
-                    cb.like(cb.lower(root.get(Material_.yearOrPeriod)), pattern, '\\')
-            );
+                    cb.equal(s.get(MaterialSearch_.materialId), root.get(Material_.id)),
+                    cb.isTrue(searchFunction("material_search_matches", Boolean.class, s, searchQuery, cb)));
+            return cb.exists(sub);
         };
+    }
+
+    // сначала самые подходящие, при равенстве свежие. В запросе на count сортировка не нужна
+    public static Specification<Material> orderByRelevance(String search, String dateProperty) {
+        SearchQuery searchQuery = SearchQuery.parse(search);
+        return (root, query, cb) -> {
+            if (!isCountQuery(query.getResultType())) {
+                Order byDate = cb.desc(root.get(dateProperty));
+                Order byId = cb.asc(root.get(Material_.id));
+                if (searchQuery.isEmpty()) {
+                    query.orderBy(byDate, byId);
+                } else {
+                    Subquery<Float> rank = query.subquery(Float.class);
+                    Root<MaterialSearch> s = rank.from(MaterialSearch.class);
+                    rank.select(searchFunction("material_search_rank", Float.class, s, searchQuery, cb))
+                            .where(cb.equal(s.get(MaterialSearch_.materialId), root.get(Material_.id)));
+                    query.orderBy(cb.desc(rank), byDate, byId);
+                }
+            }
+            return cb.conjunction();
+        };
+    }
+
+    private static <T> Expression<T> searchFunction(String name, Class<T> type, Root<MaterialSearch> s,
+                                                    SearchQuery searchQuery, CriteriaBuilder cb) {
+        return cb.function(name, type,
+                s.get(MaterialSearch_.document),
+                s.get(MaterialSearch_.content),
+                cb.literal(searchQuery.prefixQuery()),
+                cb.literal(searchQuery.text()));
+    }
+
+    private static boolean isCountQuery(Class<?> resultType) {
+        return Long.class.equals(resultType) || long.class.equals(resultType);
     }
 
     // поиск только по названию в любой языковой версии
@@ -112,7 +142,7 @@ public final class MaterialSpecification {
     // В запросе на count сортировка не нужна
     public static Specification<Material> orderByTitle(String languageCode) {
         return (root, query, cb) -> {
-            if (!Long.class.equals(query.getResultType()) && !long.class.equals(query.getResultType())) {
+            if (!isCountQuery(query.getResultType())) {
                 Subquery<String> title = query.subquery(String.class);
                 Root<MaterialTranslation> t = title.from(MaterialTranslation.class);
                 title.select(cb.lower(t.get(MaterialTranslation_.title))).where(

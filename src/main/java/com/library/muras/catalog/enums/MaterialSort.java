@@ -4,5 +4,7 @@ public enum MaterialSort {
     UPDATED,
     NEWEST,
     OLDEST,
-    TITLE
+    TITLE,
+    // по совпадению с поиском, по умолчанию когда задан search
+    RELEVANCE
 }
