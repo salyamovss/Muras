@@ -30,8 +30,10 @@ import com.library.muras.catalog.repository.LanguageRepository;
 import com.library.muras.catalog.repository.MaterialRepository;
 import com.library.muras.catalog.repository.MaterialTranslationRepository;
 import com.library.muras.catalog.repository.MaterialTypeRepository;
+import com.library.muras.catalog.repository.OriginalLanguageRepository;
 import com.library.muras.catalog.repository.ReviewRequestRepository;
 import com.library.muras.catalog.service.MaterialService;
+import com.library.muras.catalog.service.OriginalLanguageService;
 import com.library.muras.common.EntityUtils;
 import com.library.muras.common.SlugService;
 import lombok.RequiredArgsConstructor;
@@ -55,7 +57,7 @@ import java.util.stream.Collectors;
 public class MaterialServiceImpl implements MaterialService {
 
     // обязательные языковые версии; оригинал на одном из них не требует отдельного блока
-    private static final Set<String> REQUIRED_LANGUAGES = Set.of("ky", "ru", "en");
+    private static final Set<String> REQUIRED_LANGUAGES = OriginalLanguageService.MAIN_LANGUAGES;
 
     private final MaterialRepository materialRepository;
     private final MaterialTranslationRepository translationRepository;
@@ -64,6 +66,7 @@ public class MaterialServiceImpl implements MaterialService {
     private final CountryRepository countryRepository;
     private final CategoryRepository categoryRepository;
     private final LanguageRepository languageRepository;
+    private final OriginalLanguageRepository originalLanguageRepository;
     private final MaterialMapper materialMapper;
     private final MaterialTranslationMapper translationMapper;
     private final ReviewRequestMapper reviewRequestMapper;
@@ -80,6 +83,7 @@ public class MaterialServiceImpl implements MaterialService {
         checkNoDuplicateLanguages(request.translations());
 
         Material material = materialMapper.toEntity(request);
+        clearOriginalIfMainLanguage(material);
         applyReferences(material, request);
         material.setCreatedBy(currentUser);
         material.setMaterialStatus(MaterialStatus.DRAFT);
@@ -99,6 +103,7 @@ public class MaterialServiceImpl implements MaterialService {
         checkNoDuplicateLanguages(request.translations());
 
         materialMapper.updateMaterial(request, material);
+        clearOriginalIfMainLanguage(material);
         applyReferences(material, request);
         syncTranslations(material, request.translations());
         return materialMapper.toResponse(materialRepository.save(material));
@@ -301,9 +306,21 @@ public class MaterialServiceImpl implements MaterialService {
 
     // ---------- справочники и переводы ----------
 
+    // язык оригинала берётся из отдельного справочника, который ведёт суперадмин.
+    // Если нужного языка нет, админ просит суперадмина его добавить.
     private void checkOriginalLanguageExists(String code) {
-        if (!languageRepository.existsById(code)) {
-            throw new NotFoundException("Language Code Not Found: " + code);
+        if (!originalLanguageRepository.existsById(code)) {
+            throw new NotFoundException(
+                    "Original language not found: " + code + ". Ask the superadmin to add it");
+        }
+    }
+
+    // если язык оригинала ky, ru или en, отдельная версия оригинала не нужна:
+    // оригиналом считается основная версия на этом языке
+    private void clearOriginalIfMainLanguage(Material material) {
+        if (OriginalLanguageService.isMain(material.getOriginalLanguageCode())) {
+            material.setOriginalTitle(null);
+            material.setOriginalDescription(null);
         }
     }
 

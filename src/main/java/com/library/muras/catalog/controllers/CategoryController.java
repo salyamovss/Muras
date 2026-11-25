@@ -19,14 +19,14 @@ import java.util.UUID;
 public class CategoryController {
     private final CategoryService categoryService;
 
-    @PostMapping("/{id}")
+    @PostMapping
     public ResponseEntity<CategoryResponse> createCategory(@Valid @RequestBody CategoryCreateRequest request){
         CategoryResponse saved = categoryService.createCategory(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
     @GetMapping("/{id}")
-    public ResponseEntity<CategoryResponse> getCategoryById(@PathVariable UUID categoryid){
-        CategoryResponse response = categoryService.getCategoryById(categoryid);
+    public ResponseEntity<CategoryResponse> getCategoryById(@PathVariable("id") UUID categoryId){
+        CategoryResponse response = categoryService.getCategoryById(categoryId);
         return ResponseEntity.ok(response);
     }
     @GetMapping
@@ -37,7 +37,7 @@ public class CategoryController {
         return ResponseEntity.ok(pages);
     }
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteCategory(@PathVariable UUID categoryId){
+    public ResponseEntity<Void> deleteCategory(@PathVariable("id") UUID categoryId){
         categoryService.deleteCategory(categoryId);
         return ResponseEntity.noContent().build();
     }

@@ -19,11 +19,12 @@ public record MaterialSaveRequest(
         @NotNull
         AccessType accessType,
 
+        // код из справочника языков оригинала (/api/v1/original-languages)
         @NotBlank
-        @Size(min = 2, max = 2)
+        @Size(max = 30)
         String originalLanguageCode,
 
-        // только если язык оригинала не ky, ru, en
+        // только если язык оригинала не ky, ru, en; для ky, ru, en эти поля очищаются
         @Size(max = 255)
         String originalTitle,
         String originalDescription,
