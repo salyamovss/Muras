@@ -70,6 +70,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/categories/**").hasRole("SUPERADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/categories", "/api/v1/categories/**").permitAll()
 
+                        // справочник языков оригинала: список нужен и админам, и сайту
+                        .requestMatchers(HttpMethod.GET, "/api/v1/original-languages").permitAll()
+                        .requestMatchers("/api/v1/original-languages", "/api/v1/original-languages/**").hasRole("SUPERADMIN")
+
                         // публичный каталог для сайта (появится вместе со списками); только чтение
                         .requestMatchers(HttpMethod.GET, "/api/v1/public/**").permitAll()
 

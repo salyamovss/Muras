@@ -17,6 +17,8 @@ public interface MaterialRepository extends JpaRepository<Material, UUID>, JpaSp
 
     boolean existsByCategories_Id(UUID categoryId);
 
+    boolean existsByOriginalLanguageCode(String originalLanguageCode);
+
     Page<Material> findByMaterialStatusAndEnabledTrue(MaterialStatus status, Pageable pageable);
 
     // материал, не удалённый мягким удалением

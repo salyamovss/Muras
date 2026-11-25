@@ -16,13 +16,13 @@ import com.library.muras.catalog.repository.CategoryTranslationRepository;
 import com.library.muras.catalog.repository.LanguageRepository;
 import com.library.muras.catalog.repository.MaterialRepository;
 import com.library.muras.catalog.service.CategoryService;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -77,6 +77,8 @@ public class CategoryServiceImpl implements CategoryService {
         return categoryMapper.toResponse(savedCategory);
     }
 
+    // переводы грузятся лениво, а open-in-view выключен, поэтому нужна транзакция
+    @Transactional(readOnly = true)
     @Override
     public CategoryResponse getCategoryById(UUID categoryId) {
         Category category = categoryRepository.findById(categoryId)
@@ -86,6 +88,7 @@ public class CategoryServiceImpl implements CategoryService {
         }
         return categoryMapper.toResponse(category);
     }
+    @Transactional(readOnly = true)
     @Override
     public Page<CategoryResponse> getCategories(int page, int size) {
         Pageable pageable = PageRequest.of(

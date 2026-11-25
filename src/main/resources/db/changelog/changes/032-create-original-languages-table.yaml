@@ -1,0 +1,79 @@
+databaseChangeLog:
+  # Справочник языков оригинала. Отдельно от languages (ky, ru, en):
+  # languages = языки версий материала, original_languages = на каком языке написан оригинал.
+  # Список ведёт суперадмин.
+  - changeSet:
+      id: 032-1-create-original-languages-table
+      author: Symbat
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - createTable:
+            tableName: original_languages
+            columns:
+              - column:
+                  name: code
+                  type: varchar(30)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: 032-2-insert-main-original-languages
+      author: Symbat
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - insert:
+            tableName: original_languages
+            columns:
+              - column: {name: code, value: "ky"}
+              - column: {name: name, value: "Kyrgyz"}
+        - insert:
+            tableName: original_languages
+            columns:
+              - column: {name: code, value: "ru"}
+              - column: {name: name, value: "Russian"}
+        - insert:
+            tableName: original_languages
+            columns:
+              - column: {name: code, value: "en"}
+              - column: {name: name, value: "English"}
+
+  # если в старых материалах уже есть другие коды, переносим их в справочник,
+  # чтобы внешний ключ ниже не упал. Название потом поправит суперадмин.
+  - changeSet:
+      id: 032-3-copy-existing-original-language-codes
+      author: Symbat
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: >
+              INSERT INTO original_languages (code, name)
+              SELECT DISTINCT m.original_language_code, m.original_language_code
+              FROM materials m
+              WHERE m.original_language_code IS NOT NULL
+              ON CONFLICT (code) DO NOTHING;
+
+  - changeSet:
+      id: 032-4-add-fk-materials-original-language
+      author: Symbat
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - addForeignKeyConstraint:
+            baseTableName: materials
+            baseColumnNames: original_language_code
+            referencedTableName: original_languages
+            referencedColumnNames: code
+            constraintName: fk_materials_original_language
