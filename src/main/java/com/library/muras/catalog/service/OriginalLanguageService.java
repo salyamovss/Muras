@@ -3,6 +3,7 @@ package com.library.muras.catalog.service;
 import com.library.muras.catalog.dto.requests.OriginalLanguageCreateRequest;
 import com.library.muras.catalog.dto.requests.OriginalLanguageUpdateRequest;
 import com.library.muras.catalog.dto.response.OriginalLanguageResponse;
+import com.library.muras.catalog.dto.response.PublicReferenceResponse;
 
 import java.util.List;
 import java.util.Set;
@@ -16,8 +17,11 @@ public interface OriginalLanguageService {
         return code != null && MAIN_LANGUAGES.contains(code);
     }
 
-    List<OriginalLanguageResponse> getAll();
+    List<OriginalLanguageResponse> search(String search);
+    OriginalLanguageResponse getByCode(String code);
     OriginalLanguageResponse create(OriginalLanguageCreateRequest request);
     OriginalLanguageResponse update(String code, OriginalLanguageUpdateRequest request);
+    OriginalLanguageResponse setVisible(String code, boolean visible);
     void delete(String code);
+    List<PublicReferenceResponse> getVisible();
 }

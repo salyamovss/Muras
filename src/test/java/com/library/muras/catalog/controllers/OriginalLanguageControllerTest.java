@@ -15,6 +15,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -26,28 +27,38 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(SecurityConfig.class)
 class OriginalLanguageControllerTest {
 
+    private static final String BODY = """
+            {"code":"kk","names":{"ky":"Казак тили","ru":"Казахский","en":"Kazakh"}}
+            """;
+
     @Autowired MockMvc mvc;
     @MockitoBean OriginalLanguageService originalLanguageService;
     @MockitoBean JwtService jwtService;
     @MockitoBean CustomUserDetailsService customUserDetailsService;
 
+    private static OriginalLanguageResponse kazakh() {
+        return new OriginalLanguageResponse("kk", Map.of("en", "Kazakh"), false, true, 0);
+    }
+
     @Test
-    void anyoneCanReadList() throws Exception {
-        when(originalLanguageService.getAll()).thenReturn(List.of(new OriginalLanguageResponse("fa", "Persian", false)));
+    @WithMockUser(roles = "ADMIN")
+    void adminReadsList() throws Exception {
+        when(originalLanguageService.search(null)).thenReturn(List.of(
+                new OriginalLanguageResponse("fa", Map.of("en", "Persian"), false, true, 3)));
 
         mvc.perform(get("/api/v1/original-languages"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].code").value("fa"))
-                .andExpect(jsonPath("$[0].main").value(false));
+                .andExpect(jsonPath("$[0].main").value(false))
+                .andExpect(jsonPath("$[0].materialsCount").value(3));
     }
 
     @Test
     @WithMockUser(roles = "SUPERADMIN")
     void superadminAddsLanguage() throws Exception {
-        when(originalLanguageService.create(any())).thenReturn(new OriginalLanguageResponse("kk", "Kazakh", false));
+        when(originalLanguageService.create(any())).thenReturn(kazakh());
 
-        mvc.perform(post("/api/v1/original-languages").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"code\":\"kk\",\"name\":\"Kazakh\"}"))
+        mvc.perform(post("/api/v1/original-languages").contentType(MediaType.APPLICATION_JSON).content(BODY))
                 .andExpect(status().isCreated());
     }
 
@@ -55,7 +66,7 @@ class OriginalLanguageControllerTest {
     @WithMockUser(roles = "SUPERADMIN")
     void invalidCodeIsRejected() throws Exception {
         mvc.perform(post("/api/v1/original-languages").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"code\":\"Kazakh\",\"name\":\"Kazakh\"}"))
+                        .content(BODY.replace("\"kk\"", "\"Kazakh\"")))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(originalLanguageService);
     }
@@ -63,11 +74,12 @@ class OriginalLanguageControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void adminCannotChangeList() throws Exception {
-        mvc.perform(post("/api/v1/original-languages").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"code\":\"kk\",\"name\":\"Kazakh\"}"))
+        mvc.perform(post("/api/v1/original-languages").contentType(MediaType.APPLICATION_JSON).content(BODY))
                 .andExpect(status().isForbidden());
-        mvc.perform(put("/api/v1/original-languages/kk").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Kazakh\"}"))
+        mvc.perform(put("/api/v1/original-languages/kk").contentType(MediaType.APPLICATION_JSON).content(BODY))
+                .andExpect(status().isForbidden());
+        mvc.perform(patch("/api/v1/original-languages/kk/visibility").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"visible\":false}"))
                 .andExpect(status().isForbidden());
         mvc.perform(delete("/api/v1/original-languages/kk")).andExpect(status().isForbidden());
         verifyNoInteractions(originalLanguageService);
@@ -75,7 +87,12 @@ class OriginalLanguageControllerTest {
 
     @Test
     @WithMockUser(roles = "SUPERADMIN")
-    void superadminDeletesLanguage() throws Exception {
+    void superadminHidesAndDeletesLanguage() throws Exception {
+        when(originalLanguageService.setVisible("kk", false)).thenReturn(kazakh());
+
+        mvc.perform(patch("/api/v1/original-languages/kk/visibility").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"visible\":false}"))
+                .andExpect(status().isOk());
         mvc.perform(delete("/api/v1/original-languages/kk")).andExpect(status().isNoContent());
         verify(originalLanguageService).delete("kk");
     }
