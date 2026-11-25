@@ -1,6 +1,6 @@
 databaseChangeLog:
   - changeSet:
-      id: 033-1-countries-visibility-and-default
+      id: 035-1-countries-visibility-and-default
       author: Symbat
       preConditions:
         - dbms:
@@ -32,7 +32,7 @@ databaseChangeLog:
             sql: CREATE UNIQUE INDEX uk_countries_single_default ON countries (is_default) WHERE is_default;
 
   - changeSet:
-      id: 033-2-create-country-translations
+      id: 035-2-create-country-translations
       author: Symbat
       preConditions:
         - dbms:
@@ -88,7 +88,7 @@ databaseChangeLog:
             columnName: name
 
   - changeSet:
-      id: 033-3-original-languages-visibility-and-translations
+      id: 035-3-original-languages-visibility-and-translations
       author: Symbat
       preConditions:
         - dbms:
@@ -151,7 +151,7 @@ databaseChangeLog:
             columnName: name
 
   - changeSet:
-      id: 033-4-categories-visibility
+      id: 035-4-categories-visibility
       author: Symbat
       preConditions:
         - dbms:

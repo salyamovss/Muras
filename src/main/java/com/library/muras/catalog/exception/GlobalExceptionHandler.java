@@ -1,6 +1,8 @@
 package com.library.muras.catalog.exception;
 
+import com.library.muras.common.storage.StorageException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -87,6 +89,22 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.UNAUTHORIZED)
                 .body(Map.of("status", 401, "error", "Unauthorized",
                         "message", "Authentication required or token invalid"));
+    }
+
+    @ExceptionHandler(RangeNotSatisfiableException.class)
+    public ResponseEntity<Void> handleRangeNotSatisfiable(RangeNotSatisfiableException ex) {
+        return ResponseEntity
+                .status(HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+                .header(HttpHeaders.CONTENT_RANGE, "bytes */" + ex.getTotalSize())
+                .build();
+    }
+
+    @ExceptionHandler(StorageException.class)
+    public ResponseEntity<String> handleStorage(StorageException ex) {
+        log.error("File storage error", ex);
+        return ResponseEntity
+                .status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body("File storage is unavailable");
     }
 
     // Всё остальное. Если это стандартное исключение Spring MVC (405, 415, 404 на несуществующий

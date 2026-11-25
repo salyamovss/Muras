@@ -31,8 +31,9 @@ public class Material {
     @Column(name = "slug", unique = true, length = 250)
     String slug;
 
+    // ставится по формату основного файла, у черновика без файла пусто
     @ManyToOne
-    @JoinColumn(name = "material_type_id", nullable = false)
+    @JoinColumn(name = "material_type_id")
     MaterialType materialType;
 
     @Enumerated(EnumType.STRING)
