@@ -60,6 +60,7 @@ services:
       S3_ACCESS_KEY: ${MINIO_ROOT_USER}
       S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
       S3_BUCKET: ${S3_BUCKET:-muras-files}
+      STORAGE_DISK_PATH: /var/lib/muras/files
       MAIL_ENABLED: ${MAIL_ENABLED:-false}
       MAIL_HOST: ${MAIL_HOST:-}
       MAIL_PORT: ${MAIL_PORT:-587}
@@ -68,6 +69,9 @@ services:
       MAIL_FROM: ${MAIL_FROM:-no-reply@muras.kg}
       MAIL_ADMIN_URL: ${MAIL_ADMIN_URL:-}
       JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=75}
+    # only to show free disk space to superadmins, the files themselves go through MinIO
+    volumes:
+      - minio_data:/var/lib/muras/files:ro
     # For checks from the server itself, the site reaches it through nginx
     ports:
       - "127.0.0.1:8080:8080"

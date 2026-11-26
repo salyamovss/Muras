@@ -45,6 +45,8 @@ when Docker is not running.
 | `CORS_ALLOWEDORIGINS` | `http://localhost:3000` | Site address. Must be set on the server, otherwise logins and saves from the site get 403 |
 | `API_DOCS_ENABLED` | `true` | Swagger UI, `false` on the server |
 | `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET` | local MinIO | File storage |
+| `STORAGE_DISK_PATH` | `/` | Folder on the disk that holds the files, used for the free space shown to superadmins |
+| `STORAGE_LOW_SPACE_PERCENT` | `10` | Below this share of free space the admin panel shows a warning |
 | `MAIL_ENABLED` | `false` | When `false`, letters are only written to the log |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | | SMTP |
 | `MAIL_ADMIN_URL` | `http://localhost:3000/admin` | Admin panel link in letters |
