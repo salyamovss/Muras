@@ -123,6 +123,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/catalog/materials").hasRole("SUPERADMIN")
                         .requestMatchers("/api/v1/catalog/materials/**").hasAnyRole("ADMIN", "SUPERADMIN")
 
+                        .requestMatchers("/api/v1/storage/**").hasRole("SUPERADMIN")
+
                         // переписка админов и суперадминов по почте
                         .requestMatchers("/api/v1/messages/**").hasAnyRole("ADMIN", "SUPERADMIN")
 
