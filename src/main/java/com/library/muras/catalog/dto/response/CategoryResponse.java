@@ -7,6 +7,8 @@ public record CategoryResponse(
         UUID id,
         String slug,
         Map<String, String> names,
+        Map<String, String> descriptions,
+        Long coverVersion,
         boolean visible,
         long materialsCount
 ) {

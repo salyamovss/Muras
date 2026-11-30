@@ -3,6 +3,7 @@ package com.library.muras.catalog.controllers;
 import com.library.muras.catalog.dto.response.PublicCategoryResponse;
 import com.library.muras.catalog.dto.response.PublicCountryResponse;
 import com.library.muras.catalog.dto.response.PublicReferenceResponse;
+import com.library.muras.catalog.service.CategoryCoverService;
 import com.library.muras.catalog.service.CategoryService;
 import com.library.muras.catalog.service.CountryService;
 import com.library.muras.catalog.service.MaterialTypeService;
@@ -33,6 +34,7 @@ class PublicReferenceControllerTest {
     @Autowired MockMvc mvc;
     @MockitoBean CountryService countryService;
     @MockitoBean CategoryService categoryService;
+    @MockitoBean CategoryCoverService categoryCoverService;
     @MockitoBean OriginalLanguageService originalLanguageService;
     @MockitoBean MaterialTypeService materialTypeService;
     @MockitoBean JwtService jwtService;
@@ -43,7 +45,7 @@ class PublicReferenceControllerTest {
         when(countryService.getVisible()).thenReturn(List.of(
                 new PublicCountryResponse(UUID.randomUUID(), "KGZ", Map.of("ky", "Кыргызстан"), true)));
         when(categoryService.getVisible()).thenReturn(List.of(
-                new PublicCategoryResponse(UUID.randomUUID(), "history", Map.of("ru", "История"))));
+                new PublicCategoryResponse(UUID.randomUUID(), "history", Map.of("ru", "История"), Map.of(), null)));
         when(originalLanguageService.getVisible()).thenReturn(List.of(
                 new PublicReferenceResponse("fa", Map.of("en", "Persian"))));
         when(materialTypeService.getPublic()).thenReturn(List.of(
