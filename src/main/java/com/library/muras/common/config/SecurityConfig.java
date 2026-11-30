@@ -127,6 +127,7 @@ public class SecurityConfig {
 
                         .requestMatchers("/api/v1/storage/**").hasRole("SUPERADMIN")
                         .requestMatchers("/api/v1/settings/**").hasRole("SUPERADMIN")
+                        .requestMatchers("/api/v1/recommendations/**").hasRole("SUPERADMIN")
 
                         // переписка админов и суперадминов по почте
                         .requestMatchers("/api/v1/messages/**").hasAnyRole("ADMIN", "SUPERADMIN")

@@ -79,3 +79,5 @@ databaseChangeLog:
       file: db/changelog/changes/039-insert-starter-categories.yaml
   - include:
       file: db/changelog/changes/040-create-site-settings.yaml
+  - include:
+      file: db/changelog/changes/041-recommended-materials.yaml
