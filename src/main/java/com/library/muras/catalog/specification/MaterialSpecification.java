@@ -13,6 +13,8 @@ import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.jpa.domain.Specification;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -64,6 +66,36 @@ public final class MaterialSpecification {
         }
         return (root, query, cb) ->
                 cb.equal(root.join(Material_.country).get(Country_.id), countryId);
+    }
+
+    public static Specification<Material> hasMaterialTypeCodes(Collection<String> codes) {
+        List<String> values = codes == null ? List.of() : codes.stream().filter(c -> c != null && !c.isBlank()).toList();
+        if (values.isEmpty()) {
+            return Specification.unrestricted();
+        }
+        return (root, query, cb) -> root.join(Material_.materialType).get(MaterialType_.code).in(values);
+    }
+
+    public static Specification<Material> hasCountryIds(Collection<UUID> countryIds) {
+        if (countryIds == null || countryIds.isEmpty()) {
+            return Specification.unrestricted();
+        }
+        return (root, query, cb) -> root.join(Material_.country).get(Country_.id).in(countryIds);
+    }
+
+    // через подзапрос, чтобы материал с двумя выбранными темами не повторялся в выдаче
+    public static Specification<Material> hasCategoryIds(Collection<UUID> categoryIds) {
+        if (categoryIds == null || categoryIds.isEmpty()) {
+            return Specification.unrestricted();
+        }
+        return (root, query, cb) -> {
+            Subquery<UUID> sub = query.subquery(UUID.class);
+            Root<Material> material = sub.from(Material.class);
+            sub.select(material.get(Material_.id))
+                    .where(cb.equal(material.get(Material_.id), root.get(Material_.id)),
+                            material.join(Material_.categories).get(Category_.id).in(categoryIds));
+            return cb.exists(sub);
+        };
     }
 
     public static Specification<Material> hasCategoryId(UUID categoryId) {
@@ -165,9 +197,9 @@ public final class MaterialSpecification {
             return spec;
         }
         return spec
-                .and(hasMaterialTypeCode(filters.getMaterialTypeCode()))
-                .and(hasCountryId(filters.getCountryId()))
-                .and(hasCategoryId(filters.getCategoryId()))
+                .and(hasMaterialTypeCodes(filters.getMaterialTypeCode()))
+                .and(hasCountryIds(filters.getCountryId()))
+                .and(hasCategoryIds(filters.getCategoryId()))
                 .and(matchesSearch(filters.getSearch()));
     }
 
