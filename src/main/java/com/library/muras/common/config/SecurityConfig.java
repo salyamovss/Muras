@@ -70,10 +70,15 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/register").hasAuthority(Permission.USER_MANAGE.name())
                         .requestMatchers("/users/**").hasAuthority(Permission.USER_MANAGE.name())
+                        // шаблоны доступа: смотреть может тот, кто управляет пользователями, менять только суперадмин
+                        .requestMatchers(HttpMethod.GET, "/api/v1/permission-templates/**")
+                                .hasAuthority(Permission.USER_MANAGE.name())
+                        .requestMatchers("/api/v1/permission-templates/**")
+                                .access(superadminWith(Permission.USER_MANAGE))
                         .requestMatchers(HttpMethod.GET, "/auth/me").authenticated()
 
                         .requestMatchers(HttpMethod.POST, "/api/v1/original-languages/requests").hasRole("ADMIN")
-                        // справочники: читают админы и суперадмин, меняет только суперадмин.
+                        // справочники: читают админы и суперадмин, меняет тот, у кого есть право на справочники.
                         // Сайт берёт видимые записи из /api/v1/public/**
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/countries/**",
@@ -83,7 +88,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/v1/countries/**",
                                 "/api/v1/categories/**",
-                                "/api/v1/original-languages/**").hasRole("SUPERADMIN")
+                                "/api/v1/original-languages/**").hasAuthority(Permission.DICTIONARY_MANAGE.name())
 
                         // публичный каталог для сайта (появится вместе со списками); только чтение
                         .requestMatchers(HttpMethod.GET, "/api/v1/public/**").permitAll()
@@ -123,8 +128,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/catalog/materials").hasRole("SUPERADMIN")
                         .requestMatchers("/api/v1/catalog/materials/**").hasAnyRole("ADMIN", "SUPERADMIN")
 
-                        .requestMatchers("/api/v1/storage/**").hasRole("SUPERADMIN")
-                        .requestMatchers("/api/v1/recommendations/**").hasRole("SUPERADMIN")
+                        .requestMatchers("/api/v1/storage/**").hasAuthority(Permission.STORAGE_VIEW.name())
+                        .requestMatchers("/api/v1/recommendations/**")
+                                .hasAuthority(Permission.RECOMMENDATION_MANAGE.name())
 
                         // переписка админов и суперадминов по почте
                         .requestMatchers("/api/v1/messages/**").hasAnyRole("ADMIN", "SUPERADMIN")
@@ -135,6 +141,12 @@ public class SecurityConfig {
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
+    }
+
+    private static AuthorizationManager<RequestAuthorizationContext> superadminWith(Permission permission) {
+        return AuthorizationManagers.allOf(
+                AuthorityAuthorizationManager.hasRole("SUPERADMIN"),
+                AuthorityAuthorizationManager.hasAuthority(permission.name()));
     }
 
     private static AuthorizationManager<RequestAuthorizationContext> adminWith(Permission permission) {

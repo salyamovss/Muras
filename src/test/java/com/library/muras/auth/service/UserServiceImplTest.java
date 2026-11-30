@@ -173,4 +173,43 @@ class UserServiceImplTest {
                 .isInstanceOf(BadRequestException.class);
         assertThat(superAdmin.getRole()).isEqualTo(Role.SUPERADMIN);
     }
+
+    @Test
+    void adminManagerCannotGrantSuperadminSections() {
+        when(currentUserService.getCurrentUser()).thenReturn(user(Role.ADMIN, Set.of(Permission.USER_MANAGE)));
+        User admin = user(Role.ADMIN, Permission.defaultsFor(Role.ADMIN));
+        when(userRepository.findById(admin.getId())).thenReturn(Optional.of(admin));
+
+        assertThatThrownBy(() -> service.updateAccess(admin.getId(),
+                new UpdateAccessRequest(Role.ADMIN, Set.of(Permission.MATERIAL_EDIT, Permission.STORAGE_VIEW))))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.createUser(register(Role.ADMIN, Set.of(Permission.DICTIONARY_MANAGE))))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThat(admin.getPermissions()).doesNotContain(Permission.STORAGE_VIEW);
+    }
+
+    @Test
+    void adminManagerKeepsSectionsGrantedBySuperadmin() {
+        when(currentUserService.getCurrentUser()).thenReturn(user(Role.ADMIN, Set.of(Permission.USER_MANAGE)));
+        User admin = user(Role.ADMIN, Set.of(Permission.MATERIAL_EDIT, Permission.DICTIONARY_MANAGE));
+        when(userRepository.findById(admin.getId())).thenReturn(Optional.of(admin));
+
+        UserResponse response = service.updateAccess(admin.getId(),
+                new UpdateAccessRequest(Role.ADMIN, Set.of(Permission.MATERIAL_SUBMIT, Permission.DICTIONARY_MANAGE)));
+
+        assertThat(response.permissions())
+                .containsExactlyInAnyOrder(Permission.MATERIAL_SUBMIT, Permission.DICTIONARY_MANAGE);
+    }
+
+    @Test
+    void superadminGrantsSuperadminSectionsToAdmin() {
+        User admin = user(Role.ADMIN, Permission.defaultsFor(Role.ADMIN));
+        when(userRepository.findById(admin.getId())).thenReturn(Optional.of(admin));
+
+        UserResponse response = service.updateAccess(admin.getId(),
+                new UpdateAccessRequest(Role.ADMIN, Set.of(Permission.MATERIAL_EDIT, Permission.RECOMMENDATION_MANAGE)));
+
+        assertThat(response.permissions())
+                .containsExactlyInAnyOrder(Permission.MATERIAL_EDIT, Permission.RECOMMENDATION_MANAGE);
+    }
 }

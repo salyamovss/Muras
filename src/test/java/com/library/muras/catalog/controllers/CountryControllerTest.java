@@ -54,7 +54,7 @@ class CountryControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "SUPERADMIN")
+    @WithMockUser(authorities = {"ROLE_SUPERADMIN", "DICTIONARY_MANAGE"})
     void superadminCreatesCountry() throws Exception {
         when(countryService.create(any())).thenReturn(kyrgyzstan(UUID.randomUUID()));
 
@@ -63,7 +63,7 @@ class CountryControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "SUPERADMIN")
+    @WithMockUser(authorities = {"ROLE_SUPERADMIN", "DICTIONARY_MANAGE"})
     void codeMustBeIsoAlpha3() throws Exception {
         mvc.perform(post("/api/v1/countries").contentType(MediaType.APPLICATION_JSON)
                         .content(BODY.replace("KGZ", "kg")))
@@ -73,7 +73,7 @@ class CountryControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "SUPERADMIN")
+    @WithMockUser(authorities = {"ROLE_SUPERADMIN", "DICTIONARY_MANAGE"})
     void superadminChangesDefaultCountry() throws Exception {
         UUID id = UUID.randomUUID();
         when(countryService.makeDefault(id)).thenReturn(kyrgyzstan(id));

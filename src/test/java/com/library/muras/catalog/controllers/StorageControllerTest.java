@@ -31,7 +31,7 @@ class StorageControllerTest {
     @MockitoBean CustomUserDetailsService customUserDetailsService;
 
     @Test
-    @WithMockUser(roles = "SUPERADMIN")
+    @WithMockUser(authorities = {"ROLE_SUPERADMIN", "STORAGE_VIEW"})
     void superadminSeesUsage() throws Exception {
         when(storageUsageService.getUsage()).thenReturn(new StorageUsageResponse(
                 new StorageUsageResponse.Disk(100, 95, 5, true), 40, 2, 0, 10L,
@@ -49,5 +49,11 @@ class StorageControllerTest {
     void adminCannotSeeUsage() throws Exception {
         mvc.perform(get("/api/v1/storage")).andExpect(status().isForbidden());
         verifyNoInteractions(storageUsageService);
+    }
+
+    @Test
+    @WithMockUser(authorities = {"ROLE_ADMIN", "STORAGE_VIEW"})
+    void adminWithStorageAccessSeesUsage() throws Exception {
+        mvc.perform(get("/api/v1/storage")).andExpect(status().isOk());
     }
 }

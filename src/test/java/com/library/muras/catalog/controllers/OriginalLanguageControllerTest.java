@@ -54,7 +54,7 @@ class OriginalLanguageControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "SUPERADMIN")
+    @WithMockUser(authorities = {"ROLE_SUPERADMIN", "DICTIONARY_MANAGE"})
     void superadminAddsLanguage() throws Exception {
         when(originalLanguageService.create(any())).thenReturn(kazakh());
 
@@ -63,7 +63,7 @@ class OriginalLanguageControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "SUPERADMIN")
+    @WithMockUser(authorities = {"ROLE_SUPERADMIN", "DICTIONARY_MANAGE"})
     void invalidCodeIsRejected() throws Exception {
         mvc.perform(post("/api/v1/original-languages").contentType(MediaType.APPLICATION_JSON)
                         .content(BODY.replace("\"kk\"", "\"Kazakh\"")))
@@ -86,7 +86,7 @@ class OriginalLanguageControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "SUPERADMIN")
+    @WithMockUser(authorities = {"ROLE_SUPERADMIN", "DICTIONARY_MANAGE"})
     void superadminHidesAndDeletesLanguage() throws Exception {
         when(originalLanguageService.setVisible("kk", false)).thenReturn(kazakh());
 

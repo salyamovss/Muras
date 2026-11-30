@@ -45,7 +45,7 @@ class CategoryControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "SUPERADMIN")
+    @WithMockUser(authorities = {"ROLE_SUPERADMIN", "DICTIONARY_MANAGE"})
     void superadminCreatesCategory() throws Exception {
         when(categoryService.create(any(CategorySaveRequest.class))).thenReturn(response(UUID.randomUUID()));
 
@@ -55,7 +55,7 @@ class CategoryControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "SUPERADMIN")
+    @WithMockUser(authorities = {"ROLE_SUPERADMIN", "DICTIONARY_MANAGE"})
     void namesInAllMainLanguagesAreRequired() throws Exception {
         mvc.perform(post("/api/v1/categories").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"slug\":\"history\",\"names\":{\"ru\":\"История\"}}"))
@@ -65,7 +65,7 @@ class CategoryControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "SUPERADMIN")
+    @WithMockUser(authorities = {"ROLE_SUPERADMIN", "DICTIONARY_MANAGE"})
     void slugMustBeLatin() throws Exception {
         mvc.perform(post("/api/v1/categories").contentType(MediaType.APPLICATION_JSON)
                         .content(BODY.replace("traditional-knowledge", "Традиции")))
@@ -101,7 +101,7 @@ class CategoryControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "SUPERADMIN")
+    @WithMockUser(authorities = {"ROLE_SUPERADMIN", "DICTIONARY_MANAGE"})
     void searchIsPassedToService() throws Exception {
         when(categoryService.search("трад")).thenReturn(List.of(response(UUID.randomUUID())));
 
@@ -111,7 +111,7 @@ class CategoryControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "SUPERADMIN")
+    @WithMockUser(authorities = {"ROLE_SUPERADMIN", "DICTIONARY_MANAGE"})
     void superadminTogglesVisibility() throws Exception {
         UUID id = UUID.randomUUID();
         when(categoryService.setVisible(id, false)).thenReturn(response(id));
@@ -123,7 +123,7 @@ class CategoryControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "SUPERADMIN")
+    @WithMockUser(authorities = {"ROLE_SUPERADMIN", "DICTIONARY_MANAGE"})
     void visibilityValueIsRequired() throws Exception {
         mvc.perform(patch("/api/v1/categories/" + UUID.randomUUID() + "/visibility")
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
@@ -132,7 +132,7 @@ class CategoryControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "SUPERADMIN")
+    @WithMockUser(authorities = {"ROLE_SUPERADMIN", "DICTIONARY_MANAGE"})
     void superadminUpdatesAndDeletes() throws Exception {
         UUID id = UUID.randomUUID();
         when(categoryService.update(eq(id), any())).thenReturn(response(id));
@@ -141,5 +141,22 @@ class CategoryControllerTest {
                 .andExpect(status().isOk());
         mvc.perform(delete("/api/v1/categories/" + id)).andExpect(status().isNoContent());
         verify(categoryService).delete(id);
+    }
+
+    @Test
+    @WithMockUser(authorities = {"ROLE_ADMIN", "DICTIONARY_MANAGE"})
+    void adminWithDictionaryAccessCreatesCategory() throws Exception {
+        when(categoryService.create(any(CategorySaveRequest.class))).thenReturn(response(UUID.randomUUID()));
+
+        mvc.perform(post("/api/v1/categories").contentType(MediaType.APPLICATION_JSON).content(BODY))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    @WithMockUser(roles = "SUPERADMIN")
+    void superadminWithoutDictionaryAccessCannotCreate() throws Exception {
+        mvc.perform(post("/api/v1/categories").contentType(MediaType.APPLICATION_JSON).content(BODY))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(categoryService);
     }
 }

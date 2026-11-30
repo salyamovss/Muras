@@ -39,7 +39,7 @@ class RecommendationControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "SUPERADMIN")
+    @WithMockUser(authorities = {"ROLE_SUPERADMIN", "RECOMMENDATION_MANAGE"})
     void superadminSavesList() throws Exception {
         mvc.perform(put("/api/v1/recommendations").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"materialIds\":[\"8c6f2a64-3f55-4c39-9a51-0f8f6a2b1d10\"]}"))
@@ -48,7 +48,7 @@ class RecommendationControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "SUPERADMIN")
+    @WithMockUser(authorities = {"ROLE_SUPERADMIN", "RECOMMENDATION_MANAGE"})
     void missingListIsRejected() throws Exception {
         mvc.perform(put("/api/v1/recommendations").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest());
