@@ -2,6 +2,7 @@ package com.library.muras.catalog.controllers;
 
 import com.library.muras.catalog.dto.requests.CategorySaveRequest;
 import com.library.muras.catalog.dto.response.CategoryResponse;
+import com.library.muras.catalog.service.CategoryCoverService;
 import com.library.muras.catalog.service.CategoryService;
 import com.library.muras.common.config.SecurityConfig;
 import com.library.muras.common.config.jwt.JwtService;
@@ -11,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -37,11 +39,12 @@ class CategoryControllerTest {
 
     @Autowired MockMvc mvc;
     @MockitoBean CategoryService categoryService;
+    @MockitoBean CategoryCoverService categoryCoverService;
     @MockitoBean JwtService jwtService;
     @MockitoBean CustomUserDetailsService customUserDetailsService;
 
     private static CategoryResponse response(UUID id) {
-        return new CategoryResponse(id, "traditional-knowledge", Map.of("en", "Traditional knowledge"), true, 4);
+        return new CategoryResponse(id, "traditional-knowledge", Map.of("en", "Traditional knowledge"), Map.of(), null, true, 4);
     }
 
     @Test
@@ -158,5 +161,28 @@ class CategoryControllerTest {
         mvc.perform(post("/api/v1/categories").contentType(MediaType.APPLICATION_JSON).content(BODY))
                 .andExpect(status().isForbidden());
         verifyNoInteractions(categoryService);
+    }
+
+    @Test
+    @WithMockUser(authorities = {"ROLE_SUPERADMIN", "DICTIONARY_MANAGE"})
+    void superadminUploadsCover() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(categoryCoverService.upload(eq(id), any())).thenReturn(response(id));
+        MockMultipartFile file = new MockMultipartFile("file", "cover.png", "image/png", new byte[]{1, 2, 3});
+
+        mvc.perform(multipart("/api/v1/categories/{id}/cover", id).file(file).with(r -> {
+                    r.setMethod("PUT");
+                    return r;
+                }))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id.toString()));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void adminCannotChangeCover() throws Exception {
+        mvc.perform(delete("/api/v1/categories/{id}/cover", UUID.randomUUID()))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(categoryCoverService);
     }
 }

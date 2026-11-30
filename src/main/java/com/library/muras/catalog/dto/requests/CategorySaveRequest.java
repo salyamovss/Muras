@@ -16,6 +16,9 @@ public record CategorySaveRequest(
         @LocalizedNames(max = 250)
         Map<String, String> names,
 
+        // описание необязательно, на любом из языков сайта
+        Map<String, @Size(max = 300) String> descriptions,
+
         Boolean visible
 ) {
 }

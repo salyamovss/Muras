@@ -69,6 +69,6 @@ class SearchServiceImplTest {
     }
 
     private Category category(String slug, Map<String, String> names) {
-        return new Category(UUID.randomUUID(), slug, new HashMap<>(names), true, new HashSet<>());
+        return new Category(UUID.randomUUID(), slug, new HashMap<>(names), new HashMap<>(), null, null, true, new HashSet<>());
     }
 }

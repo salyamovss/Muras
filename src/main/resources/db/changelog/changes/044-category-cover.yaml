@@ -1,0 +1,26 @@
+databaseChangeLog:
+  # Обложка и описание темы для карусели на главной странице
+  - changeSet:
+      id: 044-1-category-cover
+      author: Symbat
+      changes:
+        - addColumn:
+            tableName: categories
+            columns:
+              - column: {name: cover_key, type: varchar(300)}
+              - column: {name: cover_updated_at, type: timestamp with time zone}
+
+  - changeSet:
+      id: 044-2-category-descriptions
+      author: Symbat
+      changes:
+        - createTable:
+            tableName: category_descriptions
+            columns:
+              - column: {name: category_id, type: uuid, constraints: {nullable: false, foreignKeyName: fk_category_descriptions_category, references: categories(id), deleteCascade: true}}
+              - column: {name: language_code, type: varchar(2), constraints: {nullable: false}}
+              - column: {name: description, type: varchar(300), constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: category_descriptions
+            columnNames: category_id, language_code
+            constraintName: pk_category_descriptions

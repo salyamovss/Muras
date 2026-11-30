@@ -39,14 +39,14 @@ class CategoryServiceImplTest {
     CategoryServiceImpl service;
 
     private static Category category(String slug, boolean visible) {
-        return new Category(UUID.randomUUID(), slug, new HashMap<>(HISTORY), visible, new HashSet<>());
+        return new Category(UUID.randomUUID(), slug, new HashMap<>(HISTORY), new HashMap<>(), null, null, visible, new HashSet<>());
     }
 
     @Test
     void createRejectsDuplicateSlug() {
         when(categoryRepository.existsBySlug("history")).thenReturn(true);
 
-        assertThatThrownBy(() -> service.create(new CategorySaveRequest("history", HISTORY, null)))
+        assertThatThrownBy(() -> service.create(new CategorySaveRequest("history", HISTORY, null, null)))
                 .isInstanceOf(ConflictException.class);
         verify(categoryRepository, never()).save(any());
     }
@@ -56,7 +56,7 @@ class CategoryServiceImplTest {
         when(categoryRepository.existsBySlug("history")).thenReturn(false);
         when(categoryRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        CategoryResponse created = service.create(new CategorySaveRequest("history", HISTORY, false));
+        CategoryResponse created = service.create(new CategorySaveRequest("history", HISTORY, null, false));
 
         assertThat(created.visible()).isFalse();
         assertThat(created.materialsCount()).isZero();
@@ -71,7 +71,7 @@ class CategoryServiceImplTest {
         when(materialRepository.countByCategories_IdAndEnabledTrue(category.getId())).thenReturn(3L);
 
         Map<String, String> names = Map.of("ky", "Тарых", "ru", "История и культура", "en", "History");
-        CategoryResponse updated = service.update(category.getId(), new CategorySaveRequest("history", names, false));
+        CategoryResponse updated = service.update(category.getId(), new CategorySaveRequest("history", names, null, false));
 
         assertThat(updated.slug()).isEqualTo("history");
         assertThat(updated.names()).isEqualTo(names);
@@ -95,7 +95,7 @@ class CategoryServiceImplTest {
         when(categoryRepository.findByVisibleTrueOrderBySlug()).thenReturn(List.of(category));
 
         assertThat(service.getVisible())
-                .containsExactly(new PublicCategoryResponse(category.getId(), "history", HISTORY));
+                .containsExactly(new PublicCategoryResponse(category.getId(), "history", HISTORY, Map.of(), null));
         verify(categoryRepository, never()).findAll();
     }
 }
