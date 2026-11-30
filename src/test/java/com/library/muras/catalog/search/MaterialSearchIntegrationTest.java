@@ -106,6 +106,23 @@ class MaterialSearchIntegrationTest {
     }
 
     @Test
+    void filtersBySeveralValuesInGroup() {
+        Specification<Material> both = MaterialSpecification.isPublished()
+                .and(MaterialSpecification.hasMaterialTypeCodes(List.of("PDF", "AUDIO")));
+        assertThat(materialRepository.findAll(both)).extracting(Material::getSlug)
+                .containsExactlyInAnyOrder("manas", "songs");
+
+        Specification<Material> pdfOnly = MaterialSpecification.isPublished()
+                .and(MaterialSpecification.hasMaterialTypeCodes(List.of("PDF")));
+        assertThat(materialRepository.findAll(pdfOnly)).extracting(Material::getSlug).containsExactly("manas");
+
+        List<java.util.UUID> categories = jdbc.queryForList("SELECT id FROM categories", java.util.UUID.class);
+        Specification<Material> byCategories = MaterialSpecification.isPublished()
+                .and(MaterialSpecification.hasCategoryIds(categories));
+        assertThat(materialRepository.findAll(byCategories)).extracting(Material::getSlug).containsExactly("songs");
+    }
+
+    @Test
     void indexFollowsChanges() {
         jdbc.update("UPDATE material_translations SET title = 'Жамгыр' "
                 + "WHERE language_code = 'ky' AND material_id = (SELECT id FROM materials WHERE slug = 'songs')");

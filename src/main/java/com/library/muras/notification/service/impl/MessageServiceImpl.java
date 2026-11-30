@@ -8,6 +8,7 @@ import com.library.muras.catalog.exception.BadRequestException;
 import com.library.muras.notification.dto.request.MessageRequest;
 import com.library.muras.notification.dto.response.MessageResponse;
 import com.library.muras.notification.dto.response.RecipientResponse;
+import com.library.muras.notification.service.EmailAttachment;
 import com.library.muras.notification.service.EmailMessage;
 import com.library.muras.notification.service.EmailService;
 import com.library.muras.notification.service.MessageService;
@@ -32,6 +33,12 @@ public class MessageServiceImpl implements MessageService {
     @Override
     @Transactional(readOnly = true)
     public MessageResponse send(MessageRequest request) {
+        return send(request, List.of());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public MessageResponse send(MessageRequest request, List<EmailAttachment> attachments) {
         User sender = currentUserService.getCurrentUser();
         List<User> recipients = resolveRecipients(sender, request.recipientIds());
 
@@ -44,7 +51,8 @@ public class MessageServiceImpl implements MessageService {
                 reachable.stream().map(User::getEmail).toList(),
                 request.subject().trim(),
                 withSignature(request.text(), sender),
-                sender.getEmail()));
+                sender.getEmail(),
+                attachments));
 
         return new MessageResponse(
                 reachable.stream().map(User::getId).toList(),

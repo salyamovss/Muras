@@ -9,7 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class RateLimitFilterTest {
 
-    private final RateLimitProperties properties = new RateLimitProperties(true, 2, 30, 1, 100);
+    private final RateLimitProperties properties = new RateLimitProperties(true, 2, 30, 1, 100, 1);
     private final RateLimitFilter filter = new RateLimitFilter(new RateLimiter(), properties);
 
     @Test
@@ -42,8 +42,15 @@ class RateLimitFilterTest {
     }
 
     @Test
+    void limitsSupportFormSeparately() throws Exception {
+        assertThat(call("POST", "/api/v1/public/support-messages", "1.1.1.1").getStatus()).isEqualTo(200);
+        assertThat(call("POST", "/api/v1/public/support-messages", "1.1.1.1").getStatus()).isEqualTo(429);
+        assertThat(call("POST", "/api/v1/messages", "1.1.1.1").getStatus()).isEqualTo(200);
+    }
+
+    @Test
     void doesNothingWhenDisabled() throws Exception {
-        RateLimitFilter disabled = new RateLimitFilter(new RateLimiter(), new RateLimitProperties(false, 1, 1, 1, 1));
+        RateLimitFilter disabled = new RateLimitFilter(new RateLimiter(), new RateLimitProperties(false, 1, 1, 1, 1, 1));
 
         for (int i = 0; i < 3; i++) {
             MockHttpServletResponse response = new MockHttpServletResponse();
