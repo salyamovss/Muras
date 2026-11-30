@@ -31,6 +31,28 @@ services:
     volumes:
       - library_minio_data:/bitnami/minio/data
 
+  # backend для локального запуска; почта и другие настройки берутся из .env (пример в .env.example)
+  backend:
+    build: .
+    container_name: muras_backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/muras_library
+      DB_USERNAME: library_user
+      DB_PASSWORD: mur@s123
+      S3_ENDPOINT: http://minio:9000
+      JWT_SECRET: ${JWT_SECRET:-bG9jYWwtZGV2ZWxvcG1lbnQtb25seS1zZWNyZXQta2V5LW11cmFz}
+    ports:
+      - "8080:8080"
+
 volumes:
   library_postgres_data:
   library_minio_data:

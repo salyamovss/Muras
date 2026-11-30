@@ -130,11 +130,16 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/catalog/materials").hasRole("SUPERADMIN")
                         .requestMatchers("/api/v1/catalog/materials/**").hasAnyRole("ADMIN", "SUPERADMIN")
 
-                        .requestMatchers("/api/v1/storage/**").hasAuthority(Permission.STORAGE_VIEW.name())
+                        // удалять навсегда может только суперадмин
+                        .requestMatchers(HttpMethod.GET, "/api/v1/storage/**")
+                                .hasAuthority(Permission.STORAGE_VIEW.name())
+                        .requestMatchers("/api/v1/storage/**").access(superadminWith(Permission.STORAGE_VIEW))
                         .requestMatchers("/api/v1/settings/**").hasRole("SUPERADMIN")
                         .requestMatchers("/api/v1/support-requests/**").hasRole("SUPERADMIN")
                         .requestMatchers("/api/v1/recommendations/**")
                                 .hasAuthority(Permission.RECOMMENDATION_MANAGE.name())
+
+                        .requestMatchers("/api/v1/notifications/**").hasAnyRole("ADMIN", "SUPERADMIN")
 
                         // переписка админов и суперадминов по почте
                         .requestMatchers("/api/v1/messages/**").hasAnyRole("ADMIN", "SUPERADMIN")
