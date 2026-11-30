@@ -1,0 +1,43 @@
+databaseChangeLog:
+  # Блок «Рекомендуемые» на главной: суперадмин выбирает материалы и их порядок
+  - changeSet:
+      id: 041-1-create-recommended-materials-table
+      author: Symbat
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - createTable:
+            tableName: recommended_materials
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: material_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uq_recommended_materials_material
+              - column:
+                  name: position
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            constraintName: fk_recommended_materials_material
+            baseTableName: recommended_materials
+            baseColumnNames: material_id
+            referencedTableName: materials
+            referencedColumnNames: id
+            onDelete: CASCADE
