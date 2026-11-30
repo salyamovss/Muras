@@ -48,11 +48,13 @@ public class MaterialAccess {
         return status == MaterialStatus.DRAFT || status == MaterialStatus.REJECTED;
     }
 
-    // владелец правит DRAFT и REJECTED; суперадмин правит только PENDING_REVIEW
+    // владелец правит DRAFT и REJECTED; суперадмин правит материал на проверке и опубликованный
+    // (опубликованный правится сразу на сайте, например чтобы заменить тяжёлый файл)
     public void requireEditable(Material material, User user) {
         MaterialStatus status = material.getMaterialStatus();
         boolean byOwner = isOwner(material, user) && isOwnerEditableStatus(status);
-        boolean bySuperAdmin = isSuperAdmin(user) && status == MaterialStatus.PENDING_REVIEW;
+        boolean bySuperAdmin = isSuperAdmin(user) && (status == MaterialStatus.PENDING_REVIEW
+                || status == MaterialStatus.PUBLISHED);
         if (!byOwner && !bySuperAdmin) {
             throw new ConflictException("Material cannot be edited in status: " + status);
         }

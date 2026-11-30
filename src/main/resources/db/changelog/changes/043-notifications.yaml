@@ -1,0 +1,68 @@
+databaseChangeLog:
+  # уведомления в панели (колокольчик); письма уходят как раньше
+  - changeSet:
+      id: 043-1-create-notifications-table
+      author: Symbat
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - createTable:
+            tableName: notifications
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_notifications_user
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: type
+                  type: varchar(40)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: material_id
+                  type: uuid
+              - column:
+                  name: material_title
+                  type: varchar(300)
+              - column:
+                  name: actor_name
+                  type: varchar(200)
+              - column:
+                  name: comment
+                  type: text
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+              - column:
+                  name: read_at
+                  type: TIMESTAMP WITH TIME ZONE
+        - addForeignKeyConstraint:
+            constraintName: fk_notifications_material
+            baseTableName: notifications
+            baseColumnNames: material_id
+            referencedTableName: materials
+            referencedColumnNames: id
+            onDelete: SET NULL
+        - createIndex:
+            indexName: idx_notifications_user_created
+            tableName: notifications
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: created_at
+                  descending: true
