@@ -77,3 +77,5 @@ databaseChangeLog:
       file: db/changelog/changes/038-material-country-optional-for-draft.yaml
   - include:
       file: db/changelog/changes/039-insert-starter-categories.yaml
+  - include:
+      file: db/changelog/changes/040-create-site-settings.yaml

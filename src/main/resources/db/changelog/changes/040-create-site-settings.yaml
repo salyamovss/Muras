@@ -1,0 +1,23 @@
+databaseChangeLog:
+  # Настройки сайта, которые меняет суперадмин без перезапуска (например, почта для обращений)
+  - changeSet:
+      id: 040-create-site-settings
+      author: Symbat
+      changes:
+        - createTable:
+            tableName: site_settings
+            columns:
+              - column:
+                  name: key
+                  type: varchar(100)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: value
+                  type: varchar(1000)
+              - column:
+                  name: updated_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false

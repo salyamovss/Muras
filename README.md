@@ -50,6 +50,7 @@ when Docker is not running.
 | `MAIL_ENABLED` | `false` | When `false`, letters are only written to the log |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | | SMTP |
 | `MAIL_ADMIN_URL` | `http://localhost:3000/admin` | Admin panel link in letters |
+| `SUPPORT_EMAIL` | | Mailbox for the "Support the project" form. A superadmin can override it in the admin panel; if both are empty, letters go to all superadmins |
 | `RATE_LIMIT_ENABLED`, `RATE_LIMIT_LOGIN`, `RATE_LIMIT_API`, ... | see `application.properties` | Request limits per IP |
 | `MAX_UPLOAD_SIZE` | `2GB` | Largest upload |
 
@@ -120,6 +121,7 @@ MinIO console is bound to the server's localhost only:
       ```
 - [ ] Set the superadmin's real email in the profile, admins write to it.
 - [ ] SMTP filled in and `MAIL_ENABLED=true`. Check by sending a message to an admin.
+- [ ] Mailbox for the support form set (`SUPPORT_EMAIL` or Admin panel > Settings). Send a test message from the "Support the project" page.
 - [ ] HTTPS works, then uncomment the `Strict-Transport-Security` line in
       `deploy/nginx/snippets/muras-security-headers.conf` and run `docker compose restart web`.
 - [ ] Backup cron is set and one backup was restored on a test machine.
