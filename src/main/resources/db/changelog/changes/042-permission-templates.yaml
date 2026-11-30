@@ -1,0 +1,95 @@
+databaseChangeLog:
+  # новые права на разделы суперадмина; у действующих суперадминов всё остаётся как было
+  - changeSet:
+      id: 042-1-grant-section-permissions-to-superadmins
+      author: Symbat
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: >
+              INSERT INTO user_permissions (user_id, permission)
+              SELECT u.id, p.permission
+              FROM users u
+              CROSS JOIN (VALUES ('DICTIONARY_MANAGE'), ('RECOMMENDATION_MANAGE'), ('STORAGE_VIEW'))
+                  AS p(permission)
+              WHERE u.user_role = 'SUPERADMIN'
+              ON CONFLICT DO NOTHING;
+
+  # шаблоны доступа: именованный набор прав, который подставляется при создании или изменении пользователя
+  - changeSet:
+      id: 042-2-create-permission-templates
+      author: Symbat
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - createTable:
+            tableName: permission_templates
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uq_permission_templates_name
+              - column:
+                  name: description
+                  type: varchar(500)
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+        - createTable:
+            tableName: permission_template_permissions
+            columns:
+              - column:
+                  name: template_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_permission_template_permissions_template
+                    references: permission_templates(id)
+                    deleteCascade: true
+              - column:
+                  name: permission
+                  type: varchar(40)
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: permission_template_permissions
+            columnNames: template_id, permission
+            constraintName: pk_permission_template_permissions
+
+  - changeSet:
+      id: 042-3-insert-default-template
+      author: Symbat
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: >
+              INSERT INTO permission_templates (id, name, description)
+              VALUES ('6f1d7c2e-4b8a-4e0f-9c1d-2a3b4c5d6e7f', 'Администратор',
+                      'Создаёт материалы и отправляет их на проверку');
+              INSERT INTO permission_template_permissions (template_id, permission)
+              VALUES ('6f1d7c2e-4b8a-4e0f-9c1d-2a3b4c5d6e7f', 'MATERIAL_EDIT'),
+                     ('6f1d7c2e-4b8a-4e0f-9c1d-2a3b4c5d6e7f', 'MATERIAL_SUBMIT'),
+                     ('6f1d7c2e-4b8a-4e0f-9c1d-2a3b4c5d6e7f', 'REQUEST_HISTORY_VIEW');

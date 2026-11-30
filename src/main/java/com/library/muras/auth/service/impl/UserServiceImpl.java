@@ -55,9 +55,11 @@ public class UserServiceImpl implements UserService {
         user.setFullName(request.fullName().trim());
         user.setEmail(email);
         user.setRole(request.role());
-        user.setPermissions(request.permissions() == null
+        Set<Permission> permissions = request.permissions() == null
                 ? Permission.defaultsFor(request.role())
-                : copyOf(request.permissions()));
+                : copyOf(request.permissions());
+        ensureCanGrant(manager, EnumSet.noneOf(Permission.class), permissions);
+        user.setPermissions(permissions);
         user.setCreatedBy(manager.getId());
 
         try {
@@ -107,6 +109,7 @@ public class UserServiceImpl implements UserService {
         }
 
         Set<Permission> permissions = copyOf(request.permissions());
+        ensureCanGrant(manager, user.getPermissions(), permissions);
         boolean staysSuperAdmin = request.role() == Role.SUPERADMIN;
         if (!staysSuperAdmin) {
             ensureNotLastSuperAdmin(user);
@@ -159,6 +162,18 @@ public class UserServiceImpl implements UserService {
             throw new AccessDeniedException("Only superadmin can change superadmins");
         }
         return user;
+    }
+
+    // админ с правом управления пользователями не может выдавать или снимать доступ к разделам суперадмина
+    private void ensureCanGrant(User manager, Set<Permission> before, Set<Permission> after) {
+        if (manager.getRole() == Role.SUPERADMIN) {
+            return;
+        }
+        for (Permission permission : Permission.values()) {
+            if (permission.isElevated() && before.contains(permission) != after.contains(permission)) {
+                throw new AccessDeniedException("Only superadmin can change access to " + permission);
+            }
+        }
     }
 
     private void ensureNotLastSuperAdmin(User user) {
