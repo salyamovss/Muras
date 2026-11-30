@@ -124,6 +124,22 @@ class MaterialSearchIntegrationTest {
     }
 
     @Test
+    void listsAuthorsWithCountsAndCountry() {
+        var all = translationRepository.findPublicAuthors("ru", "", "", PageRequest.of(0, 10));
+        assertThat(all.getTotalElements()).isEqualTo(2);
+        assertThat(all.getContent()).extracting(MaterialTranslationRepository.AuthorRow::getName)
+                .containsExactly("Неизвестен", "Саякбай Каралаев");
+        assertThat(all.getContent().get(1).getMaterialsCount()).isEqualTo(1);
+        assertThat(all.getContent().get(1).getCountryCode()).isEqualTo("KGZ");
+
+        assertThat(translationRepository.findPublicAuthors("ru", "%кара%", "", PageRequest.of(0, 10)).getContent())
+                .extracting(MaterialTranslationRepository.AuthorRow::getName).containsExactly("Саякбай Каралаев");
+        assertThat(translationRepository.findPublicAuthors("ru", "", "Н", PageRequest.of(0, 10)).getContent())
+                .extracting(MaterialTranslationRepository.AuthorRow::getName).containsExactly("Неизвестен");
+        assertThat(translationRepository.findAuthorLetters("ru")).containsExactly("Н", "С");
+    }
+
+    @Test
     void draftWithoutCountryIsSavedAndIndexed() {
         jdbc.update("""
                 INSERT INTO materials (id, slug, original_language_code, material_status, created_at, created_by_user_id)
