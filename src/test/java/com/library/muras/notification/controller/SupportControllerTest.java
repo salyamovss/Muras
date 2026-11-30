@@ -4,12 +4,15 @@ import com.library.muras.common.config.SecurityConfig;
 import com.library.muras.common.config.jwt.JwtService;
 import com.library.muras.common.security.CustomUserDetailsService;
 import com.library.muras.notification.dto.response.SupportSettingsResponse;
+import com.library.muras.notification.dto.response.SupportPageResponse;
+import com.library.muras.notification.service.SupportQrService;
 import com.library.muras.notification.service.SupportService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -19,8 +22,10 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -34,6 +39,7 @@ class SupportControllerTest {
 
     @Autowired MockMvc mvc;
     @MockitoBean SupportService supportService;
+    @MockitoBean SupportQrService qrService;
     @MockitoBean JwtService jwtService;
     @MockitoBean CustomUserDetailsService customUserDetailsService;
 
@@ -76,5 +82,36 @@ class SupportControllerTest {
                         .content("{\"email\":\"x@muras.kg\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.recipients[0]").value("x@muras.kg"));
+    }
+
+    @Test
+    void anonymousSeesQrCode() throws Exception {
+        when(qrService.getQr()).thenReturn(new SupportQrService.QrImage(new byte[]{1, 2}, "image/png"));
+
+        mvc.perform(get("/api/v1/public/support/qr"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.IMAGE_PNG));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void adminCannotUploadQr() throws Exception {
+        mvc.perform(multipart("/api/v1/settings/support/qr")
+                        .file(new MockMultipartFile("file", "qr.png", "image/png", new byte[]{1}))
+                        .with(request -> { request.setMethod("PUT"); return request; }))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(qrService);
+    }
+
+    @Test
+    @WithMockUser(roles = "SUPERADMIN")
+    void superadminUploadsQr() throws Exception {
+        when(qrService.upload(any())).thenReturn(new SupportPageResponse(1L));
+
+        mvc.perform(multipart("/api/v1/settings/support/qr")
+                        .file(new MockMultipartFile("file", "qr.png", "image/png", new byte[]{1}))
+                        .with(request -> { request.setMethod("PUT"); return request; }))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.qrVersion").value(1));
     }
 }

@@ -21,6 +21,7 @@ import java.time.Instant;
 public class SiteSetting {
 
     public static final String SUPPORT_EMAIL = "support.email";
+    public static final String SUPPORT_QR = "support.qr";
 
     @Id
     @Column(name = "key", nullable = false, length = 100)
