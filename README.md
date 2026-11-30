@@ -21,14 +21,28 @@ or returns them, manages users and dictionaries. Public endpoints are under `/ap
 
 ## Local development
 
-Needs JDK 21 and Docker.
+Needs Docker (and JDK 21 to run the backend outside Docker).
+
+Settings are read from a `.env` file in the project root (not committed). Start from the example:
 
 ```sh
-docker compose up -d          # Postgres on 5433, MinIO on 9000 (console 9001)
-export DB_PASSWORD='mur@s123'
-export JWT_SECRET=$(openssl rand -base64 48)
-./mvnw spring-boot:run        # API on http://localhost:8080
+cp .env.example .env          # fill in MAIL_* to get real emails
 ```
+
+Everything in Docker:
+
+```sh
+docker compose up -d --build  # Postgres on 5433, MinIO on 9000 (console 9001), API on 8080
+```
+
+Or only Postgres and MinIO in Docker and the backend from IntelliJ / Maven (it reads the same `.env`):
+
+```sh
+docker compose up -d postgres minio
+./mvnw spring-boot:run        # needs DB_PASSWORD=mur@s123 and JWT_SECRET in .env
+```
+
+After changing `.env` restart the backend: `docker compose up -d backend`.
 
 Swagger UI: http://localhost:8080/swagger-ui/index.html (turned off on the server).
 
