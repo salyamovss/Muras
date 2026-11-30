@@ -68,6 +68,7 @@ services:
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-no-reply@muras.kg}
       MAIL_ADMIN_URL: ${MAIL_ADMIN_URL:-}
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
       JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=75}
     # only to show free disk space to superadmins, the files themselves go through MinIO
     volumes:

@@ -10,6 +10,7 @@ public record RateLimitProperties(
         @DefaultValue("10") int loginPerMinute,
         @DefaultValue("30") int refreshPerMinute,
         @DefaultValue("20") int emailPerHour,
-        @DefaultValue("600") int apiPerMinute
+        @DefaultValue("600") int apiPerMinute,
+        @DefaultValue("5") int supportPerHour
 ) {
 }

@@ -9,5 +9,7 @@ import java.util.List;
 public interface MessageService {
     MessageResponse send(MessageRequest request);
 
+    MessageResponse send(MessageRequest request, List<EmailAttachment> attachments);
+
     List<RecipientResponse> getRecipients();
 }

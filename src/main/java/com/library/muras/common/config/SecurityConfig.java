@@ -87,6 +87,8 @@ public class SecurityConfig {
 
                         // публичный каталог для сайта (появится вместе со списками); только чтение
                         .requestMatchers(HttpMethod.GET, "/api/v1/public/**").permitAll()
+                        // форма «Поддержать проект»; от спама защищают лимит по IP и скрытое поле
+                        .requestMatchers(HttpMethod.POST, "/api/v1/public/support-messages").permitAll()
 
                         // materials: частные правила раньше общих.
                         // Здесь проверяются роль и права пользователя,
@@ -124,6 +126,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/catalog/materials/**").hasAnyRole("ADMIN", "SUPERADMIN")
 
                         .requestMatchers("/api/v1/storage/**").hasRole("SUPERADMIN")
+                        .requestMatchers("/api/v1/settings/**").hasRole("SUPERADMIN")
                         .requestMatchers("/api/v1/recommendations/**").hasRole("SUPERADMIN")
 
                         // переписка админов и суперадминов по почте

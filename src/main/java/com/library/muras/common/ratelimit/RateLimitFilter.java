@@ -51,6 +51,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
         if (post && path.equals("/auth/refresh")) {
             return new Rule("refresh", properties.refreshPerMinute(), Duration.ofMinutes(1));
         }
+        if (post && path.equals("/api/v1/public/support-messages")) {
+            return new Rule("support", properties.supportPerHour(), Duration.ofHours(1));
+        }
         // эти запросы отправляют письма
         if (post && (path.equals("/api/v1/messages") || path.equals("/api/v1/original-languages/requests"))) {
             return new Rule("email", properties.emailPerHour(), Duration.ofHours(1));
