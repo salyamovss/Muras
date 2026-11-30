@@ -1,0 +1,15 @@
+databaseChangeLog:
+  # Точка на карте для места происхождения материала
+  - changeSet:
+      id: 045-1-material-place-point
+      author: Symbat
+      changes:
+        - addColumn:
+            tableName: materials
+            columns:
+              - column:
+                  name: place_latitude
+                  type: double precision
+              - column:
+                  name: place_longitude
+                  type: double precision

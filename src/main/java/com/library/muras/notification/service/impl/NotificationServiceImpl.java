@@ -121,9 +121,12 @@ public class NotificationServiceImpl implements NotificationService {
         } else if (publish) {
             subject = "Материал возвращён на доработку";
             summary = "Материал «%s» возвращён на доработку.";
+        } else if (approved && event.byReviewer()) {
+            subject = "Материал снят с публикации";
+            summary = "Суперадминистратор снял материал «%s» с сайта, он перенесён в архив.";
         } else if (approved) {
             subject = "Материал снят с публикации";
-            summary = "Запрос одобрен: материал «%s» снят с сайта и снова доступен для правки.";
+            summary = "Запрос одобрен: материал «%s» снят с сайта и перенесён в архив.";
         } else {
             subject = "Запрос на снятие отклонён";
             summary = "Запрос на снятие материала «%s» отклонён, материал остаётся на сайте.";

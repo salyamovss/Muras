@@ -2,6 +2,8 @@ package com.library.muras.catalog.dto.requests;
 
 import com.library.muras.catalog.enums.AccessType;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -35,6 +37,10 @@ public record MaterialSaveRequest(
         String rightsHolder,
         @Size(max = 100)
         String yearOrPeriod,
+        @DecimalMin("-90") @DecimalMax("90")
+        Double placeLatitude,
+        @DecimalMin("-180") @DecimalMax("180")
+        Double placeLongitude,
         Set<UUID> categoryIds,
 
         @NotEmpty

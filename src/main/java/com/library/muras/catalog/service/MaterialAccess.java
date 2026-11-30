@@ -54,7 +54,7 @@ public class MaterialAccess {
         MaterialStatus status = material.getMaterialStatus();
         boolean byOwner = isOwner(material, user) && isOwnerEditableStatus(status);
         boolean bySuperAdmin = isSuperAdmin(user) && (status == MaterialStatus.PENDING_REVIEW
-                || status == MaterialStatus.PUBLISHED);
+                || status == MaterialStatus.PUBLISHED || status == MaterialStatus.ARCHIVED);
         if (!byOwner && !bySuperAdmin) {
             throw new ConflictException("Material cannot be edited in status: " + status);
         }

@@ -74,7 +74,8 @@ public class InboxServiceImpl implements InboxService {
         if (publish) {
             type = approved ? NotificationType.PUBLISHED : NotificationType.RETURNED;
         } else {
-            type = approved ? NotificationType.DELETION_APPROVED : NotificationType.DELETION_REJECTED;
+            type = !approved ? NotificationType.DELETION_REJECTED
+                    : event.byReviewer() ? NotificationType.UNPUBLISHED : NotificationType.DELETION_APPROVED;
         }
         save(owner.getId(), type, material, title, null, event.comment());
     }

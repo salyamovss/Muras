@@ -102,6 +102,9 @@ public class SecurityConfig {
                                 "/api/v1/catalog/materials/*/approve",
                                 "/api/v1/catalog/materials/*/reject",
                                 "/api/v1/catalog/materials/*/deletion-request/approve",
+                                "/api/v1/catalog/materials/*/unpublish",
+                                "/api/v1/catalog/materials/*/restore",
+                                "/api/v1/catalog/materials/*/return-to-author",
                                 "/api/v1/catalog/materials/*/deletion-request/reject").hasRole("SUPERADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/catalog/materials/*/remarks").hasRole("SUPERADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/catalog/materials/*/remarks/*").hasRole("SUPERADMIN")

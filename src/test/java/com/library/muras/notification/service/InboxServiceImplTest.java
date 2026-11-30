@@ -85,6 +85,16 @@ class InboxServiceImplTest {
     }
 
     @Test
+    void unpublishedBySuperadminHasOwnType() {
+        service.recordMaterialReview(new MaterialReviewEvent(material.getId(), UUID.randomUUID(),
+                ReviewRequestType.DELETE, ReviewDecision.APPROVED, "Нарушены права", true));
+
+        Notification saved = saved(1).get(0);
+        assertThat(saved.getType()).isEqualTo(NotificationType.UNPUBLISHED);
+        assertThat(saved.getComment()).isEqualTo("Нарушены права");
+    }
+
+    @Test
     void cannotReadOthersNotification() {
         when(currentUserService.getCurrentUser()).thenReturn(owner);
         UUID id = UUID.randomUUID();

@@ -3,6 +3,7 @@ package com.library.muras.catalog.service;
 import com.library.muras.catalog.dto.requests.MaterialSaveRequest;
 import com.library.muras.catalog.dto.requests.RejectPublicationRequest;
 import com.library.muras.catalog.dto.requests.ReviewReasonRequest;
+import com.library.muras.catalog.dto.requests.UnpublishRequest;
 import com.library.muras.catalog.dto.response.MaterialResponse;
 import com.library.muras.catalog.dto.response.ReviewRequestResponse;
 
@@ -30,8 +31,17 @@ public interface MaterialService {
     // PUBLISHED -> DELETE_REQUESTED
     MaterialResponse requestDeletion(UUID materialId, ReviewReasonRequest request);
 
-    // DELETE_REQUESTED -> DRAFT
+    // DELETE_REQUESTED -> ARCHIVED
     MaterialResponse approveDeletion(UUID materialId);
+
+    // PUBLISHED или DELETE_REQUESTED -> ARCHIVED, суперадмин без запроса автора
+    MaterialResponse unpublish(UUID materialId, UnpublishRequest request);
+
+    // ARCHIVED -> PUBLISHED
+    MaterialResponse restoreFromArchive(UUID materialId);
+
+    // ARCHIVED -> DRAFT, автор снова может править
+    MaterialResponse returnToAuthor(UUID materialId);
 
     // DELETE_REQUESTED -> PUBLISHED
     MaterialResponse rejectDeletion(UUID materialId, ReviewReasonRequest request);
