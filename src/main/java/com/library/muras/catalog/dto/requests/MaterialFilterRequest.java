@@ -5,17 +5,19 @@ import com.library.muras.catalog.enums.MaterialStatus;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.util.List;
 import java.util.UUID;
 
 @Getter
 @Setter
 public class MaterialFilterRequest {
 
-    private String materialTypeCode;
+    // фильтры каталога с галочками: можно выбрать несколько значений, внутри группы работает "или"
+    private List<String> materialTypeCode;
 
-    private UUID countryId;
+    private List<UUID> countryId;
 
-    private UUID categoryId;
+    private List<UUID> categoryId;
 
     private String search;
 
