@@ -84,4 +84,6 @@ databaseChangeLog:
   - include:
       file: db/changelog/changes/042-permission-templates.yaml
   - include:
+      file: db/changelog/changes/043-support-requests.yaml
+  - include:
       file: db/changelog/changes/043-notifications.yaml

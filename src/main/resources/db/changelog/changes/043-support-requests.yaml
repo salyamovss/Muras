@@ -1,0 +1,58 @@
+databaseChangeLog:
+  # Обращения посетителей с формы «Поддержать проект» и ответы суперадмина на них
+  - changeSet:
+      id: 043-1-create-support-requests
+      author: Symbat
+      changes:
+        - createTable:
+            tableName: support_requests
+            columns:
+              - column: {name: id, type: uuid, constraints: {primaryKey: true, nullable: false}}
+              - column: {name: name, type: varchar(100), constraints: {nullable: false}}
+              - column: {name: email, type: varchar(254), constraints: {nullable: false}}
+              - column: {name: message, type: text, constraints: {nullable: false}}
+              - column: {name: language, type: varchar(2)}
+              - column: {name: status, type: varchar(20), defaultValue: NEW, constraints: {nullable: false}}
+              - column: {name: created_at, type: timestamp with time zone, constraints: {nullable: false}}
+              - column: {name: processed_at, type: timestamp with time zone}
+        - createIndex:
+            tableName: support_requests
+            indexName: idx_support_requests_status_created
+            columns:
+              - column: {name: status}
+              - column: {name: created_at}
+
+  - changeSet:
+      id: 043-2-create-support-replies
+      author: Symbat
+      changes:
+        - createTable:
+            tableName: support_replies
+            columns:
+              - column: {name: id, type: uuid, constraints: {primaryKey: true, nullable: false}}
+              - column:
+                  name: support_request_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_support_replies_request
+                    references: support_requests(id)
+                    deleteCascade: true
+              - column: {name: subject, type: varchar(200), constraints: {nullable: false}}
+              - column: {name: text, type: text, constraints: {nullable: false}}
+              # имена приложенных файлов через перевод строки; сами файлы не храним, они ушли в письме
+              - column: {name: attachment_names, type: text}
+              - column: {name: sent_by_user_id, type: uuid}
+              - column: {name: sent_at, type: timestamp with time zone, constraints: {nullable: false}}
+        - createIndex:
+            tableName: support_replies
+            indexName: idx_support_replies_request
+            columns:
+              - column: {name: support_request_id}
+        - addForeignKeyConstraint:
+            constraintName: fk_support_replies_user
+            baseTableName: support_replies
+            baseColumnNames: sent_by_user_id
+            referencedTableName: users
+            referencedColumnNames: id
+            onDelete: SET NULL

@@ -3,12 +3,15 @@ package com.library.muras.notification.service;
 import com.library.muras.auth.dal.entity.User;
 import com.library.muras.auth.dal.enums.Role;
 import com.library.muras.auth.dal.repository.UserRepository;
+import com.library.muras.notification.config.MailProperties;
 import com.library.muras.notification.config.SupportProperties;
 import com.library.muras.notification.dto.request.SupportMessageRequest;
 import com.library.muras.notification.dto.request.SupportSettingsRequest;
 import com.library.muras.notification.dto.response.SupportSettingsResponse;
 import com.library.muras.notification.entity.SiteSetting;
+import com.library.muras.notification.entity.SupportRequest;
 import com.library.muras.notification.repository.SiteSettingRepository;
+import com.library.muras.notification.repository.SupportRequestRepository;
 import com.library.muras.notification.service.impl.SupportServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,7 +22,6 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -28,6 +30,7 @@ class SupportServiceImplTest {
     private final SiteSettingRepository settingRepository = mock(SiteSettingRepository.class);
     private final UserRepository userRepository = mock(UserRepository.class);
     private final EmailService emailService = mock(EmailService.class);
+    private final SupportRequestRepository requestRepository = mock(SupportRequestRepository.class);
 
     private final SupportMessageRequest request = new SupportMessageRequest(
             "Асель\r\nBcc: spam@x.com", " asel@mail.kg ", "Хочу передать старые фотографии села.", "ky", null);
@@ -36,10 +39,16 @@ class SupportServiceImplTest {
     void setUp() {
         when(settingRepository.findById(SiteSetting.SUPPORT_EMAIL)).thenReturn(Optional.empty());
         when(userRepository.findAllByRoleAndEnabledTrue(Role.SUPERADMIN)).thenReturn(List.of());
+        when(requestRepository.save(any())).thenAnswer(inv -> {
+            SupportRequest saved = inv.getArgument(0);
+            saved.setId(java.util.UUID.randomUUID());
+            return saved;
+        });
     }
 
     private SupportServiceImpl service(String envEmail) {
-        return new SupportServiceImpl(settingRepository, userRepository, emailService, new SupportProperties(envEmail));
+        return new SupportServiceImpl(settingRepository, userRepository, emailService, new SupportProperties(envEmail),
+                requestRepository, new MailProperties(true, "no-reply@muras.kg", "https://muras.kg/admin"));
     }
 
     private EmailMessage sentMessage() {
@@ -95,9 +104,27 @@ class SupportServiceImplTest {
     }
 
     @Test
-    void failsWhenNobodyCanReceive() {
-        assertThatThrownBy(() -> service(null).send(request)).isInstanceOf(MailSendException.class);
+    void savedEvenWhenNobodyCanBeNotified() {
+        service(null).send(request);
+
+        verify(requestRepository).save(argThat(r -> r.getEmail().equals("asel@mail.kg") && !r.getName().contains("\n")));
         verify(emailService, never()).send(any());
+    }
+
+    @Test
+    void smtpFailureDoesNotLoseTheRequest() {
+        doThrow(new MailSendException("down")).when(emailService).send(any());
+
+        service("info@muras.kg").send(request);
+
+        verify(requestRepository).save(any());
+    }
+
+    @Test
+    void notificationLinksToAdmin() {
+        service("info@muras.kg").send(request);
+
+        assertThat(sentMessage().text()).contains("https://muras.kg/admin/support-requests/");
     }
 
     @Test
@@ -108,6 +135,7 @@ class SupportServiceImplTest {
         service("info@muras.kg").send(bot);
 
         verify(emailService, never()).send(any());
+        verify(requestRepository, never()).save(any());
     }
 
     @Test
