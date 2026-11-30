@@ -121,7 +121,8 @@ MinIO console is bound to the server's localhost only:
       ```
 - [ ] Set the superadmin's real email in the profile, admins write to it.
 - [ ] SMTP filled in and `MAIL_ENABLED=true`. Check by sending a message to an admin.
-- [ ] Mailbox for the support form set (`SUPPORT_EMAIL` or Admin panel > Settings). Send a test message from the "Support the project" page.
+- [ ] Mailbox for the support form set (`SUPPORT_EMAIL` or Admin panel > Messages). Send a test message from the "Support the project" page.
+- [ ] Donation QR code uploaded (Admin panel > Messages > "Support the project page"). Until then the page shows no QR block.
 - [ ] HTTPS works, then uncomment the `Strict-Transport-Security` line in
       `deploy/nginx/snippets/muras-security-headers.conf` and run `docker compose restart web`.
 - [ ] Backup cron is set and one backup was restored on a test machine.
