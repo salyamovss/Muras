@@ -3,18 +3,21 @@ package com.library.muras.notification.service.impl;
 import com.library.muras.auth.dal.entity.User;
 import com.library.muras.auth.dal.enums.Role;
 import com.library.muras.auth.dal.repository.UserRepository;
+import com.library.muras.notification.config.MailProperties;
 import com.library.muras.notification.config.SupportProperties;
 import com.library.muras.notification.dto.request.SupportMessageRequest;
 import com.library.muras.notification.dto.request.SupportSettingsRequest;
 import com.library.muras.notification.dto.response.SupportSettingsResponse;
 import com.library.muras.notification.entity.SiteSetting;
+import com.library.muras.notification.entity.SupportRequest;
 import com.library.muras.notification.repository.SiteSettingRepository;
+import com.library.muras.notification.repository.SupportRequestRepository;
 import com.library.muras.notification.service.EmailMessage;
 import com.library.muras.notification.service.EmailService;
 import com.library.muras.notification.service.SupportService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.mail.MailSendException;
+import org.springframework.mail.MailException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,7 +27,7 @@ import java.util.Map;
 import java.util.Objects;
 
 // Обращения посетителей со страницы «Поддержать проект».
-// Получатель: адрес из настроек суперадмина, иначе SUPPORT_EMAIL, иначе все суперадмины с почтой.
+// Получатель уведомления: адрес из настроек суперадмина, иначе SUPPORT_EMAIL, иначе все суперадмины с почтой.
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -37,27 +40,39 @@ public class SupportServiceImpl implements SupportService {
     private final UserRepository userRepository;
     private final EmailService emailService;
     private final SupportProperties properties;
+    private final SupportRequestRepository requestRepository;
+    private final MailProperties mailProperties;
 
+    // обращение всегда сохраняется в админке, письмо на почту проекта - только уведомление о нём
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public void send(SupportMessageRequest request) {
         if (request.website() != null && !request.website().isBlank()) {
             log.info("Support message dropped by honeypot");
             return;
         }
 
+        SupportRequest saved = new SupportRequest();
+        saved.setName(singleLine(request.name()));
+        saved.setEmail(request.email().trim());
+        saved.setMessage(request.message().strip());
+        saved.setLanguage(request.language());
+        saved = requestRepository.save(saved);
+
         List<String> recipients = recipients();
         if (recipients.isEmpty()) {
-            log.warn("Support message from {} not sent: no recipient configured", request.email());
-            throw new MailSendException("No recipient for support messages");
+            log.warn("Support request {} saved, no mailbox to notify", saved.getId());
+            return;
         }
-
-        String name = singleLine(request.name());
-        emailService.send(new EmailMessage(
-                recipients,
-                "Обращение с сайта: " + name,
-                text(request, name),
-                request.email().trim()));
+        try {
+            emailService.send(new EmailMessage(
+                    recipients,
+                    "Обращение с сайта: " + saved.getName(),
+                    text(saved),
+                    saved.getEmail()));
+        } catch (MailException e) {
+            log.error("Support request {} saved, but the notification was not sent", saved.getId(), e);
+        }
     }
 
     @Override
@@ -103,10 +118,10 @@ public class SupportServiceImpl implements SupportService {
         return new SupportSettingsResponse(email, blankToNull(properties.email()), recipients());
     }
 
-    private static String text(SupportMessageRequest request, String name) {
-        String language = request.language() == null
+    private String text(SupportRequest request) {
+        String language = request.getLanguage() == null
                 ? "не указан"
-                : LANGUAGE_NAMES.getOrDefault(request.language(), "не указан");
+                : LANGUAGE_NAMES.getOrDefault(request.getLanguage(), "не указан");
         return """
                 Новое обращение со страницы «Поддержать проект».
 
@@ -116,8 +131,9 @@ public class SupportServiceImpl implements SupportService {
 
                 %s
 
-                Чтобы ответить, просто нажмите «Ответить»: письмо уйдёт отправителю.
-                """.formatted(name, request.email().trim(), language, request.message().strip());
+                Ответить можно из почты («Ответить») или в админке: %s
+                """.formatted(request.getName(), request.getEmail(), language, request.getMessage(),
+                mailProperties.adminUrl() + "/support-requests/" + request.getId());
     }
 
     private static String singleLine(String value) {
