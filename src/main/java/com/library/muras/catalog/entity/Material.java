@@ -56,6 +56,13 @@ public class Material {
     @Column(name = "year_or_period", length = 100)
     String yearOrPeriod;
 
+    // точка на карте для места происхождения, название места хранится в переводах
+    @Column(name = "place_latitude")
+    Double placeLatitude;
+
+    @Column(name = "place_longitude")
+    Double placeLongitude;
+
     @Column(name = "original_language_code", nullable = false, length = 30)
     String originalLanguageCode;
 

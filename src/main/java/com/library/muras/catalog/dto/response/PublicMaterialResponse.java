@@ -16,6 +16,8 @@ public record PublicMaterialResponse(
         String source,
         String rightsHolder,
         String yearOrPeriod,
+        Double placeLatitude,
+        Double placeLongitude,
         Set<UUID> categoryIds,
         String originalLanguageCode,
         String originalTitle,

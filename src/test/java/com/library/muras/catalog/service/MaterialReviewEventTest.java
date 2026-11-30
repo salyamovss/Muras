@@ -5,6 +5,7 @@ import com.library.muras.auth.dal.enums.Role;
 import com.library.muras.auth.service.impl.CurrentUserService;
 import com.library.muras.catalog.dto.requests.RejectPublicationRequest;
 import com.library.muras.catalog.dto.requests.ReviewReasonRequest;
+import com.library.muras.catalog.dto.requests.UnpublishRequest;
 import com.library.muras.catalog.entity.Material;
 import com.library.muras.catalog.entity.ReviewRequest;
 import com.library.muras.catalog.enums.MaterialStatus;
@@ -12,6 +13,7 @@ import com.library.muras.catalog.enums.ReviewDecision;
 import com.library.muras.catalog.enums.ReviewRequestType;
 import com.library.muras.catalog.event.MaterialReviewEvent;
 import com.library.muras.catalog.exception.BadRequestException;
+import com.library.muras.catalog.exception.ConflictException;
 import com.library.muras.catalog.mapper.MaterialMapper;
 import com.library.muras.catalog.repository.MaterialRepository;
 import com.library.muras.catalog.repository.ReviewRemarkRepository;
@@ -138,5 +140,72 @@ class MaterialReviewEventTest {
 
         verify(eventPublisher).publishEvent(new MaterialReviewEvent(
                 material.getId(), requestId, ReviewRequestType.DELETE, ReviewDecision.PENDING, "Дубликат"));
+    }
+
+    @Test
+    void superadminUnpublishesWithoutRequest() {
+        material.setMaterialStatus(MaterialStatus.PUBLISHED);
+        User superAdmin = superAdmin();
+        UUID requestId = UUID.randomUUID();
+        when(reviewRequestRepository.save(any())).thenAnswer(inv -> {
+            ReviewRequest request = inv.getArgument(0);
+            request.setId(requestId);
+            return request;
+        });
+
+        service.unpublish(material.getId(), new UnpublishRequest(" Нарушены права "));
+
+        assertThat(material.getMaterialStatus()).isEqualTo(MaterialStatus.ARCHIVED);
+        assertThat(material.getPublishedAt()).isNull();
+        verify(reviewRequestRepository).save(argThat(request -> request.getDecision() == ReviewDecision.APPROVED
+                && request.getRequestType() == ReviewRequestType.DELETE
+                && request.getRequestedBy() == superAdmin
+                && "Нарушены права".equals(request.getRequestReason())));
+        verify(eventPublisher).publishEvent(new MaterialReviewEvent(material.getId(), requestId,
+                ReviewRequestType.DELETE, ReviewDecision.APPROVED, "Нарушены права", true));
+    }
+
+    @Test
+    void unpublishClosesPendingDeletionRequest() {
+        material.setMaterialStatus(MaterialStatus.DELETE_REQUESTED);
+        superAdmin();
+        ReviewRequest pending = new ReviewRequest();
+        pending.setId(UUID.randomUUID());
+        pending.setRequestType(ReviewRequestType.DELETE);
+        when(reviewRequestRepository.findByMaterialIdAndDecision(material.getId(), ReviewDecision.PENDING))
+                .thenReturn(Optional.of(pending));
+
+        service.unpublish(material.getId(), null);
+
+        assertThat(pending.getDecision()).isEqualTo(ReviewDecision.APPROVED);
+        assertThat(material.getMaterialStatus()).isEqualTo(MaterialStatus.ARCHIVED);
+    }
+
+    @Test
+    void unpublishNeedsPublishedMaterial() {
+        material.setMaterialStatus(MaterialStatus.DRAFT);
+        superAdmin();
+
+        assertThatThrownBy(() -> service.unpublish(material.getId(), null))
+                .isInstanceOf(ConflictException.class);
+        verifyNoInteractions(eventPublisher);
+    }
+
+    @Test
+    void archivedMaterialGoesBackToAuthor() {
+        material.setMaterialStatus(MaterialStatus.ARCHIVED);
+        superAdmin();
+
+        service.returnToAuthor(material.getId());
+
+        assertThat(material.getMaterialStatus()).isEqualTo(MaterialStatus.DRAFT);
+    }
+
+    private User superAdmin() {
+        User superAdmin = new User();
+        superAdmin.setId(UUID.randomUUID());
+        superAdmin.setRole(Role.SUPERADMIN);
+        when(currentUserService.getCurrentUser()).thenReturn(superAdmin);
+        return superAdmin;
     }
 }

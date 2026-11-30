@@ -7,6 +7,7 @@ public enum NotificationType {
     RETURNED,
     DELETION_APPROVED,
     DELETION_REJECTED,
+    UNPUBLISHED,
     // суперадмину
     REVIEW_REQUESTED,
     DELETION_REQUESTED

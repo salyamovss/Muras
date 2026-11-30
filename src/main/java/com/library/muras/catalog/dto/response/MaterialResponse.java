@@ -22,6 +22,8 @@ public record MaterialResponse(
         String source,
         String rightsHolder,
         String yearOrPeriod,
+        Double placeLatitude,
+        Double placeLongitude,
         Set<UUID> categoryIds,
         List<MaterialTranslationResponse> translations,
         List<MaterialFileResponse> files,

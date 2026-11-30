@@ -4,6 +4,7 @@ import com.library.muras.catalog.dto.requests.BulkSubmitRequest;
 import com.library.muras.catalog.dto.requests.MaterialSaveRequest;
 import com.library.muras.catalog.dto.requests.RejectPublicationRequest;
 import com.library.muras.catalog.dto.requests.ReviewReasonRequest;
+import com.library.muras.catalog.dto.requests.UnpublishRequest;
 import com.library.muras.catalog.dto.response.BulkSubmitResponse;
 import com.library.muras.catalog.dto.response.MaterialResponse;
 import com.library.muras.catalog.dto.response.ReviewRequestResponse;
@@ -89,6 +90,24 @@ public class MaterialController {
     public ResponseEntity<MaterialResponse> rejectDeletion(@PathVariable UUID materialId,
                                                            @Valid @RequestBody ReviewReasonRequest request) {
         return ResponseEntity.ok(materialService.rejectDeletion(materialId, request));
+    }
+
+    // ---------- архив ----------
+
+    @PostMapping("/{materialId}/unpublish")
+    public ResponseEntity<MaterialResponse> unpublish(@PathVariable UUID materialId,
+                                                      @Valid @RequestBody(required = false) UnpublishRequest request) {
+        return ResponseEntity.ok(materialService.unpublish(materialId, request));
+    }
+
+    @PostMapping("/{materialId}/restore")
+    public ResponseEntity<MaterialResponse> restore(@PathVariable UUID materialId) {
+        return ResponseEntity.ok(materialService.restoreFromArchive(materialId));
+    }
+
+    @PostMapping("/{materialId}/return-to-author")
+    public ResponseEntity<MaterialResponse> returnToAuthor(@PathVariable UUID materialId) {
+        return ResponseEntity.ok(materialService.returnToAuthor(materialId));
     }
 
     // последний запрос на проверку: отсюда админ видит причину отказа

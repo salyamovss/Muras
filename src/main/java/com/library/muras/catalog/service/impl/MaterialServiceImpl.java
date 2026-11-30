@@ -6,6 +6,7 @@ import com.library.muras.catalog.dto.requests.MaterialSaveRequest;
 import com.library.muras.catalog.dto.requests.MaterialTranslationInput;
 import com.library.muras.catalog.dto.requests.RejectPublicationRequest;
 import com.library.muras.catalog.dto.requests.ReviewReasonRequest;
+import com.library.muras.catalog.dto.requests.UnpublishRequest;
 import com.library.muras.catalog.dto.response.MaterialResponse;
 import com.library.muras.catalog.dto.response.ReviewRequestResponse;
 import com.library.muras.catalog.entity.Category;
@@ -215,8 +216,67 @@ public class MaterialServiceImpl implements MaterialService {
         requireStatus(material, MaterialStatus.DELETE_REQUESTED);
 
         decidePendingRequest(material, ReviewDecision.APPROVED, currentUser, null);
-        // снимаем с сайта и возвращаем админу на правку; slug сохраняем
+        // снятый материал уходит в архив; slug сохраняем, чтобы ссылка не менялась при возврате
         material.setPublishedAt(null);
+        material.setMaterialStatus(MaterialStatus.ARCHIVED);
+        return materialMapper.toResponse(materialRepository.save(material));
+    }
+
+    @Transactional
+    @Override
+    public MaterialResponse unpublish(UUID materialId, UnpublishRequest request) {
+        User currentUser = currentUserService.getCurrentUser();
+        materialAccess.requireSuperAdmin(currentUser);
+        Material material = materialAccess.findVisible(materialId, currentUser);
+        String reason = request == null || isBlank(request.reason()) ? null : request.reason().trim();
+
+        if (material.getMaterialStatus() == MaterialStatus.DELETE_REQUESTED) {
+            decidePendingRequest(material, ReviewDecision.APPROVED, currentUser, reason);
+        } else {
+            requireStatus(material, MaterialStatus.PUBLISHED);
+            // в истории это выглядит как запрос на снятие, который суперадмин сразу одобрил
+            ReviewRequest unpublished = new ReviewRequest();
+            unpublished.setMaterial(material);
+            unpublished.setRequestType(ReviewRequestType.DELETE);
+            unpublished.setRequestedBy(currentUser);
+            unpublished.setRequestReason(reason);
+            unpublished.setDecision(ReviewDecision.APPROVED);
+            unpublished.setDecidedBy(currentUser);
+            unpublished.setDecidedAt(Instant.now());
+            ReviewRequest saved = reviewRequestRepository.save(unpublished);
+            eventPublisher.publishEvent(new MaterialReviewEvent(material.getId(), saved.getId(),
+                    ReviewRequestType.DELETE, ReviewDecision.APPROVED, reason, true));
+        }
+        material.setPublishedAt(null);
+        material.setMaterialStatus(MaterialStatus.ARCHIVED);
+        return materialMapper.toResponse(materialRepository.save(material));
+    }
+
+    @Transactional
+    @Override
+    public MaterialResponse restoreFromArchive(UUID materialId) {
+        User currentUser = currentUserService.getCurrentUser();
+        materialAccess.requireSuperAdmin(currentUser);
+        Material material = materialAccess.findVisible(materialId, currentUser);
+        requireStatus(material, MaterialStatus.ARCHIVED);
+        validateReadyForReview(material);
+
+        if (material.getSlug() == null) {
+            material.setSlug(slugService.generateUniqueSlug(findTranslation(material, "en").getTitle()));
+        }
+        material.setPublishedAt(Instant.now());
+        material.setMaterialStatus(MaterialStatus.PUBLISHED);
+        return materialMapper.toResponse(materialRepository.save(material));
+    }
+
+    @Transactional
+    @Override
+    public MaterialResponse returnToAuthor(UUID materialId) {
+        User currentUser = currentUserService.getCurrentUser();
+        materialAccess.requireSuperAdmin(currentUser);
+        Material material = materialAccess.findVisible(materialId, currentUser);
+        requireStatus(material, MaterialStatus.ARCHIVED);
+
         material.setMaterialStatus(MaterialStatus.DRAFT);
         return materialMapper.toResponse(materialRepository.save(material));
     }

@@ -5,5 +5,7 @@ public enum MaterialStatus {
     PENDING_REVIEW,
     REJECTED,
     PUBLISHED,
-    DELETE_REQUESTED
+    DELETE_REQUESTED,
+    // снят с сайта, виден только суперадмину в архиве
+    ARCHIVED
 }

@@ -89,3 +89,5 @@ databaseChangeLog:
       file: db/changelog/changes/043-notifications.yaml
   - include:
       file: db/changelog/changes/044-category-cover.yaml
+  - include:
+      file: db/changelog/changes/045-material-place-point.yaml
