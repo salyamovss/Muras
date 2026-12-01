@@ -79,9 +79,10 @@ public class StorageUsageServiceImpl implements StorageUsageService {
     private Disk disk() {
         try {
             FileStore store = Files.getFileStore(Path.of(properties.diskPath()));
-            long total = store.getTotalSpace();
             long free = store.getUsableSpace();
-            long used = total - store.getUnallocatedSpace();
+            long used = store.getTotalSpace() - store.getUnallocatedSpace();
+            // часть диска зарезервирована системой и приложению недоступна, как и в df её не считаем
+            long total = used + free;
             boolean low = total > 0 && free * 100 < total * properties.lowSpacePercent();
             return new Disk(total, used, free, low);
         } catch (IOException | RuntimeException e) {
