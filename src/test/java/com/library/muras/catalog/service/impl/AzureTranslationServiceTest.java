@@ -20,19 +20,24 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-class GoogleTranslationServiceTest {
+class AzureTranslationServiceTest {
 
     private HttpServer server;
-    private final List<String> requests = new ArrayList<>();
-    private int status = 200;
-    private String answer;
+    private final List<String> queries = new ArrayList<>();
+    private final List<String> bodies = new ArrayList<>();
+    private final List<String> regions = new ArrayList<>();
+    private final List<Integer> statuses = new ArrayList<>();
+    private final List<String> answers = new ArrayList<>();
 
     @BeforeEach
     void startServer() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/translate", exchange -> {
-            requests.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
-            byte[] bytes = answer.getBytes(StandardCharsets.UTF_8);
+            queries.add(exchange.getRequestURI().getQuery());
+            bodies.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            regions.add(exchange.getRequestHeaders().getFirst("Ocp-Apim-Subscription-Region"));
+            int status = statuses.isEmpty() ? 200 : statuses.removeFirst();
+            byte[] bytes = answers.removeFirst().getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
             exchange.sendResponseHeaders(status, bytes.length);
             exchange.getResponseBody().write(bytes);
@@ -46,9 +51,9 @@ class GoogleTranslationServiceTest {
         server.stop(0);
     }
 
-    private GoogleTranslationService service(String key) {
-        String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/translate";
-        return new GoogleTranslationService(new TranslationProperties(key, url, 5));
+    private AzureTranslationService service(String key) {
+        String url = "http://127.0.0.1:" + server.getAddress().getPort();
+        return new AzureTranslationService(new TranslationProperties(key, "westeurope", url, 5));
     }
 
     private static Map<String, String> texts(String... pairs) {
@@ -59,9 +64,18 @@ class GoogleTranslationServiceTest {
         return map;
     }
 
+    private static String answer(String... texts) {
+        List<String> items = new ArrayList<>();
+        for (String text : texts) {
+            items.add("{\"translations\":[{\"text\":\"" + text + "\",\"to\":\"ky\"}]}");
+        }
+        return "[" + String.join(",", items) + "]";
+    }
+
     @Test
     void translatesEveryFieldIntoEachTarget() {
-        answer = "{\"data\":{\"translations\":[{\"translatedText\":\"Манас\"},{\"translatedText\":\"Эпос\"}]}}";
+        answers.add(answer("Манас", "Эпос"));
+        answers.add(answer("Манас", "Эпос"));
 
         TranslateResponse response = service("key").translate(new TranslateRequest(
                 "en", List.of("ky", "ru"), texts("title", "Manas", "description", "Epic", "keywords", " ")));
@@ -71,24 +85,36 @@ class GoogleTranslationServiceTest {
                 .containsEntry("title", "Манас")
                 .containsEntry("description", "Эпос")
                 .doesNotContainKey("keywords");
-        assertThat(requests).hasSize(2);
-        assertThat(requests.getFirst()).contains("\"source\":\"en\"").contains("\"target\":\"ky\"");
+        assertThat(queries.getFirst()).contains("to=ky").contains("from=en");
+        assertThat(bodies.getFirst()).contains("\"Text\":\"Manas\"");
+        assertThat(regions.getFirst()).isEqualTo("westeurope");
+    }
+
+    @Test
+    void unknownSourceLanguageFallsBackToDetection() {
+        statuses.add(400);
+        answers.add("{\"error\":{\"code\":400036,\"message\":\"The source language is not valid.\"}}");
+        answers.add(answer("Манас"));
+
+        TranslateResponse response = service("key").translate(
+                new TranslateRequest("xx", List.of("ky"), texts("title", "Manas")));
+
+        assertThat(response.translations().get("ky")).containsEntry("title", "Манас");
+        assertThat(queries.get(1)).doesNotContain("from=");
     }
 
     @Test
     void sameLanguageIsCopied() {
-        answer = "{}";
-
         TranslateResponse response = service("key").translate(
                 new TranslateRequest("ru", List.of("ru"), texts("title", "Манас")));
 
         assertThat(response.translations().get("ru")).containsEntry("title", "Манас");
-        assertThat(requests).isEmpty();
+        assertThat(queries).isEmpty();
     }
 
     @Test
     void withoutKeyTranslationIsOff() {
-        GoogleTranslationService service = service("");
+        AzureTranslationService service = service("");
 
         assertThat(service.isEnabled()).isFalse();
         assertThatThrownBy(() -> service.translate(new TranslateRequest("en", List.of("ky"), texts("title", "x"))))
@@ -96,13 +122,13 @@ class GoogleTranslationServiceTest {
     }
 
     @Test
-    void serviceErrorBecomesUnavailable() {
-        status = 403;
-        answer = "{\"error\":{\"message\":\"API key not valid\"}}";
+    void serviceErrorKeepsAzureMessage() {
+        statuses.add(401);
+        answers.add("{\"error\":{\"code\":401000,\"message\":\"The request is not authorized because credentials are missing or invalid.\"}}");
 
         assertThatThrownBy(() -> service("bad").translate(
                 new TranslateRequest(null, List.of("ky"), texts("title", "x"))))
                 .isInstanceOf(TranslationUnavailableException.class)
-                .hasMessage("API key not valid");
+                .hasMessageContaining("credentials are missing or invalid");
     }
 }
