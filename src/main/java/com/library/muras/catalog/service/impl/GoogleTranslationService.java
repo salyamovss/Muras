@@ -4,6 +4,7 @@ import com.library.muras.catalog.config.TranslationProperties;
 import com.library.muras.catalog.dto.requests.TranslateRequest;
 import com.library.muras.catalog.dto.response.TranslateResponse;
 import com.library.muras.catalog.exception.TranslationUnavailableException;
+import com.library.muras.catalog.exception.TranslationUnavailableException.Reason;
 import com.library.muras.catalog.service.TranslationService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
@@ -47,7 +48,7 @@ public class GoogleTranslationService implements TranslationService {
     @Override
     public TranslateResponse translate(TranslateRequest request) {
         if (!isEnabled()) {
-            throw new TranslationUnavailableException("Automatic translation is not configured");
+            throw new TranslationUnavailableException(Reason.NOT_CONFIGURED, "TRANSLATION_API_KEY is not set on the server");
         }
 
         List<String> fields = new ArrayList<>();
@@ -109,20 +110,34 @@ public class GoogleTranslationService implements TranslationService {
                     .body(GoogleResponse.class);
             if (response == null || response.data() == null || response.data().translations() == null
                     || response.data().translations().size() != texts.size()) {
-                throw new TranslationUnavailableException("Unexpected answer from the translation service");
+                throw new TranslationUnavailableException(Reason.UNAVAILABLE, "Unexpected answer from the translation service");
             }
             return response.data().translations().stream().map(GoogleTranslation::translatedText).toList();
-        } catch (HttpClientErrorException.BadRequest e) {
+        } catch (HttpClientErrorException e) {
             // язык оригинала, которого Google не знает: пусть определит сам
-            if (source != null) {
+            if (e.getStatusCode().value() == 400 && source != null) {
                 return call(texts, null, target);
             }
-            log.warn("Translation request rejected: {}", e.getResponseBodyAsString());
-            throw new TranslationUnavailableException("Translation service rejected the request", e);
+            String message = googleMessage(e);
+            log.warn("Translation request rejected ({}): {}", e.getStatusCode().value(), message);
+            throw new TranslationUnavailableException(Reason.REJECTED, message, e);
         } catch (RestClientException e) {
             log.warn("Translation service call failed: {}", e.getMessage());
-            throw new TranslationUnavailableException("Translation service is unavailable", e);
+            throw new TranslationUnavailableException(Reason.UNAVAILABLE, "Translation service is unavailable", e);
         }
+    }
+
+    // Google объясняет причину в error.message: ключ неверный, API не включён, нет billing и т.д.
+    private static String googleMessage(HttpClientErrorException e) {
+        try {
+            GoogleErrorResponse body = e.getResponseBodyAs(GoogleErrorResponse.class);
+            if (body != null && body.error() != null && body.error().message() != null) {
+                return body.error().message();
+            }
+        } catch (RuntimeException ignored) {
+            // тело не JSON, хватит статуса
+        }
+        return "Translation service answered " + e.getStatusCode().value();
     }
 
     private static String blankToNull(String value) {
@@ -136,5 +151,11 @@ public class GoogleTranslationService implements TranslationService {
     }
 
     record GoogleTranslation(String translatedText) {
+    }
+
+    record GoogleErrorResponse(GoogleError error) {
+    }
+
+    record GoogleError(String message) {
     }
 }

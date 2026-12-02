@@ -96,10 +96,10 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(TranslationUnavailableException.class)
-    public ResponseEntity<String> handleTranslation(TranslationUnavailableException ex) {
+    public ResponseEntity<Map<String, Object>> handleTranslation(TranslationUnavailableException ex) {
         return ResponseEntity
                 .status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body("Automatic translation is unavailable, try again later or fill the text manually");
+                .body(Map.of("status", 503, "reason", ex.getReason().name(), "message", ex.getMessage()));
     }
 
     @ExceptionHandler(AuthenticationException.class)
