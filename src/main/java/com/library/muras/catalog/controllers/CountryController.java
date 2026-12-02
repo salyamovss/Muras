@@ -3,12 +3,15 @@ package com.library.muras.catalog.controllers;
 import com.library.muras.catalog.dto.requests.CountrySaveRequest;
 import com.library.muras.catalog.dto.requests.VisibilityRequest;
 import com.library.muras.catalog.dto.response.CountryResponse;
+import com.library.muras.catalog.service.CountryCoverService;
 import com.library.muras.catalog.service.CountryService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.UUID;
@@ -18,6 +21,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class CountryController {
     private final CountryService countryService;
+    private final CountryCoverService coverService;
 
     @GetMapping
     public ResponseEntity<List<CountryResponse>> search(@RequestParam(required = false) String search) {
@@ -49,6 +53,17 @@ public class CountryController {
     @PutMapping("/{id}/default")
     public ResponseEntity<CountryResponse> makeDefault(@PathVariable("id") UUID id) {
         return ResponseEntity.ok(countryService.makeDefault(id));
+    }
+
+    @PutMapping(path = "/{id}/cover", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<CountryResponse> uploadCover(@PathVariable("id") UUID id,
+                                                       @RequestParam("file") MultipartFile file) {
+        return ResponseEntity.ok(coverService.upload(id, file));
+    }
+
+    @DeleteMapping("/{id}/cover")
+    public ResponseEntity<CountryResponse> deleteCover(@PathVariable("id") UUID id) {
+        return ResponseEntity.ok(coverService.delete(id));
     }
 
     @DeleteMapping("/{id}")

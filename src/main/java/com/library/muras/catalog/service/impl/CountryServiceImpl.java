@@ -25,6 +25,7 @@ import java.util.UUID;
 public class CountryServiceImpl implements CountryService {
     private final CountryRepository countryRepository;
     private final MaterialRepository materialRepository;
+    private final CoverImages coverImages;
 
     @Transactional(readOnly = true)
     @Override
@@ -105,13 +106,15 @@ public class CountryServiceImpl implements CountryService {
             throw new ConflictException("Country is in use: " + country.getCode());
         }
         countryRepository.delete(country);
+        coverImages.cleanUp(null, country.getCoverKey());
     }
 
     @Transactional(readOnly = true)
     @Override
     public List<PublicCountryResponse> getVisible() {
         return countryRepository.findByVisibleTrueOrderByCode().stream()
-                .map(c -> new PublicCountryResponse(c.getId(), c.getCode(), Map.copyOf(c.getNames()), c.isDefaultCountry()))
+                .map(c -> new PublicCountryResponse(c.getId(), c.getCode(), Map.copyOf(c.getNames()),
+                        c.isDefaultCountry(), coverVersion(c)))
                 .toList();
     }
 
@@ -120,6 +123,11 @@ public class CountryServiceImpl implements CountryService {
             throw new BadRequestException("Default country cannot be hidden, choose another default first");
         }
         country.setVisible(visible);
+    }
+
+    private static Long coverVersion(Country country) {
+        return country.getCoverKey() == null || country.getCoverUpdatedAt() == null
+                ? null : country.getCoverUpdatedAt().toEpochMilli();
     }
 
     private Country find(UUID id) {
@@ -133,6 +141,6 @@ public class CountryServiceImpl implements CountryService {
 
     private CountryResponse toResponse(Country country, long materialsCount) {
         return new CountryResponse(country.getId(), country.getCode(), Map.copyOf(country.getNames()),
-                country.isVisible(), country.isDefaultCountry(), materialsCount);
+                coverVersion(country), country.isVisible(), country.isDefaultCountry(), materialsCount);
     }
 }

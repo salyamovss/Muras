@@ -5,7 +5,9 @@ import com.library.muras.catalog.dto.response.PublicCountryResponse;
 import com.library.muras.catalog.dto.response.PublicReferenceResponse;
 import com.library.muras.catalog.service.CategoryCoverService;
 import com.library.muras.catalog.service.CategoryService;
+import com.library.muras.catalog.service.CountryCoverService;
 import com.library.muras.catalog.service.CountryService;
+import com.library.muras.catalog.service.CoverImage;
 import com.library.muras.catalog.service.MaterialTypeService;
 import com.library.muras.catalog.service.OriginalLanguageService;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +29,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class PublicReferenceController {
     private final CountryService countryService;
+    private final CountryCoverService countryCoverService;
     private final CategoryService categoryService;
     private final CategoryCoverService categoryCoverService;
     private final OriginalLanguageService originalLanguageService;
@@ -37,6 +40,11 @@ public class PublicReferenceController {
         return ResponseEntity.ok(countryService.getVisible());
     }
 
+    @GetMapping("/countries/{id}/cover")
+    public ResponseEntity<byte[]> getCountryCover(@PathVariable("id") UUID id) {
+        return image(countryCoverService.get(id));
+    }
+
     @GetMapping("/categories")
     public ResponseEntity<List<PublicCategoryResponse>> getCategories() {
         return ResponseEntity.ok(categoryService.getVisible());
@@ -44,11 +52,7 @@ public class PublicReferenceController {
 
     @GetMapping("/categories/{id}/cover")
     public ResponseEntity<byte[]> getCategoryCover(@PathVariable("id") UUID id) {
-        CategoryCoverService.CoverImage image = categoryCoverService.get(id);
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(image.contentType()))
-                .cacheControl(CacheControl.maxAge(Duration.ofDays(30)).cachePublic())
-                .body(image.content());
+        return image(categoryCoverService.get(id));
     }
 
     @GetMapping("/original-languages")
@@ -59,5 +63,12 @@ public class PublicReferenceController {
     @GetMapping("/material-types")
     public ResponseEntity<List<PublicReferenceResponse>> getMaterialTypes() {
         return ResponseEntity.ok(materialTypeService.getPublic());
+    }
+
+    private static ResponseEntity<byte[]> image(CoverImage image) {
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(image.contentType()))
+                .cacheControl(CacheControl.maxAge(Duration.ofDays(30)).cachePublic())
+                .body(image.content());
     }
 }

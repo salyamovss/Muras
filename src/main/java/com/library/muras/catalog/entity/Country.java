@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -28,6 +29,13 @@ public class Country {
     @MapKeyColumn(name = "language_code", length = 2)
     @Column(name = "name", nullable = false, length = 100)
     Map<String, String> names = new HashMap<>();
+
+    // ключ фото в хранилище файлов
+    @Column(name = "cover_key", length = 300)
+    String coverKey;
+
+    @Column(name = "cover_updated_at")
+    Instant coverUpdatedAt;
 
     @Column(name = "visible", nullable = false)
     boolean visible = true;

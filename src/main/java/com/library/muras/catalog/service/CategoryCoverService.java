@@ -13,7 +13,4 @@ public interface CategoryCoverService {
     CategoryResponse upload(UUID categoryId, MultipartFile file);
 
     CategoryResponse delete(UUID categoryId);
-
-    record CoverImage(byte[] content, String contentType) {
-    }
 }
