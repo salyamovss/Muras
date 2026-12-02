@@ -102,6 +102,7 @@ class GoogleTranslationServiceTest {
 
         assertThatThrownBy(() -> service("bad").translate(
                 new TranslateRequest(null, List.of("ky"), texts("title", "x"))))
-                .isInstanceOf(TranslationUnavailableException.class);
+                .isInstanceOf(TranslationUnavailableException.class)
+                .hasMessage("API key not valid");
     }
 }
