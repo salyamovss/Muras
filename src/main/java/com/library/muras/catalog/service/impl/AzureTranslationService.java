@@ -8,34 +8,35 @@ import com.library.muras.catalog.exception.TranslationUnavailableException.Reaso
 import com.library.muras.catalog.service.TranslationService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
+import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 @Slf4j
 @Service
-public class GoogleTranslationService implements TranslationService {
+public class AzureTranslationService implements TranslationService {
 
-    // ограничения Google на один запрос: до 128 строк, лучше не больше ~30 тыс. символов
-    private static final int MAX_SEGMENTS = 128;
-    private static final int MAX_CHARS = 25_000;
+    // ограничения Azure на один запрос: до 1000 строк и 50 тыс. символов
+    private static final int MAX_SEGMENTS = 1000;
+    private static final int MAX_CHARS = 45_000;
 
     private final TranslationProperties properties;
     private final RestClient restClient;
 
-    public GoogleTranslationService(TranslationProperties properties) {
+    public AzureTranslationService(TranslationProperties properties) {
         this.properties = properties;
-        var requestFactory = new SimpleClientHttpRequestFactory();
-        requestFactory.setConnectTimeout(Duration.ofSeconds(5));
+        // JDK HttpClient: HttpURLConnection теряет тело ответа 401, а в нём причина ошибки
+        var httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+        var requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(Duration.ofSeconds(properties.timeoutSeconds()));
         this.restClient = RestClient.builder().requestFactory(requestFactory).build();
     }
@@ -48,7 +49,8 @@ public class GoogleTranslationService implements TranslationService {
     @Override
     public TranslateResponse translate(TranslateRequest request) {
         if (!isEnabled()) {
-            throw new TranslationUnavailableException(Reason.NOT_CONFIGURED, "TRANSLATION_API_KEY is not set on the server");
+            throw new TranslationUnavailableException(Reason.NOT_CONFIGURED,
+                    "TRANSLATION_API_KEY is not set on the server");
         }
 
         List<String> fields = new ArrayList<>();
@@ -93,32 +95,42 @@ public class GoogleTranslationService implements TranslationService {
     }
 
     private List<String> call(List<String> texts, String source, String target) {
-        Map<String, Object> body = new HashMap<>();
-        body.put("q", texts);
-        body.put("target", target);
-        body.put("format", "text");
-        if (source != null) {
-            body.put("source", source);
-        }
+        String uri = properties.url() + "/translate?api-version=3.0&to={to}" + (source != null ? "&from={from}" : "");
+        Map<String, String> params = source != null ? Map.of("to", target, "from", source) : Map.of("to", target);
+        List<Map<String, String>> body = texts.stream().map(text -> Map.of("Text", text)).toList();
 
         try {
-            GoogleResponse response = restClient.post()
-                    .uri(properties.url() + "?key={key}", properties.apiKey())
+            AzureResult[] response = restClient.post()
+                    .uri(uri, params)
+                    .header("Ocp-Apim-Subscription-Key", properties.apiKey())
+                    .headers(headers -> {
+                        if (properties.region() != null && !properties.region().isBlank()) {
+                            headers.set("Ocp-Apim-Subscription-Region", properties.region().trim());
+                        }
+                    })
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(body)
                     .retrieve()
-                    .body(GoogleResponse.class);
-            if (response == null || response.data() == null || response.data().translations() == null
-                    || response.data().translations().size() != texts.size()) {
-                throw new TranslationUnavailableException(Reason.UNAVAILABLE, "Unexpected answer from the translation service");
+                    .body(AzureResult[].class);
+            if (response == null || response.length != texts.size()) {
+                throw new TranslationUnavailableException(Reason.UNAVAILABLE,
+                        "Unexpected answer from the translation service");
             }
-            return response.data().translations().stream().map(GoogleTranslation::translatedText).toList();
+            List<String> out = new ArrayList<>(texts.size());
+            for (AzureResult item : response) {
+                if (item.translations() == null || item.translations().isEmpty()) {
+                    throw new TranslationUnavailableException(Reason.UNAVAILABLE,
+                            "Unexpected answer from the translation service");
+                }
+                out.add(item.translations().getFirst().text());
+            }
+            return out;
         } catch (HttpClientErrorException e) {
-            // язык оригинала, которого Google не знает: пусть определит сам
+            // язык оригинала, которого Azure не знает: пусть определит сам
             if (e.getStatusCode().value() == 400 && source != null) {
                 return call(texts, null, target);
             }
-            String message = googleMessage(e);
+            String message = azureMessage(e);
             log.warn("Translation request rejected ({}): {}", e.getStatusCode().value(), message);
             throw new TranslationUnavailableException(Reason.REJECTED, message, e);
         } catch (RestClientException e) {
@@ -127,10 +139,10 @@ public class GoogleTranslationService implements TranslationService {
         }
     }
 
-    // Google объясняет причину в error.message: ключ неверный, API не включён, нет billing и т.д.
-    private static String googleMessage(HttpClientErrorException e) {
+    // Azure объясняет причину в error.message: неверный ключ или регион, кончился бесплатный лимит и т.д.
+    private static String azureMessage(HttpClientErrorException e) {
         try {
-            GoogleErrorResponse body = e.getResponseBodyAs(GoogleErrorResponse.class);
+            AzureErrorResponse body = e.getResponseBodyAs(AzureErrorResponse.class);
             if (body != null && body.error() != null && body.error().message() != null) {
                 return body.error().message();
             }
@@ -144,18 +156,15 @@ public class GoogleTranslationService implements TranslationService {
         return value == null || value.isBlank() ? null : value.trim();
     }
 
-    record GoogleResponse(GoogleData data) {
+    record AzureResult(List<AzureTranslation> translations) {
     }
 
-    record GoogleData(List<GoogleTranslation> translations) {
+    record AzureTranslation(String text, String to) {
     }
 
-    record GoogleTranslation(String translatedText) {
+    record AzureErrorResponse(AzureError error) {
     }
 
-    record GoogleErrorResponse(GoogleError error) {
-    }
-
-    record GoogleError(String message) {
+    record AzureError(Integer code, String message) {
     }
 }

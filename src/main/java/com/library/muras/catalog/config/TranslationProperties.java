@@ -3,11 +3,12 @@ package com.library.muras.catalog.config;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
-// Google Cloud Translation (Basic, v2). Без ключа перевод выключен, кнопка в форме скрыта
+// Microsoft Azure Translator. Без ключа перевод выключен, форма пишет об этом админу
 @ConfigurationProperties(prefix = "muras.translation")
 public record TranslationProperties(
         String apiKey,
-        @DefaultValue("https://translation.googleapis.com/language/translate/v2") String url,
+        String region,
+        @DefaultValue("https://api.cognitive.microsofttranslator.com") String url,
         @DefaultValue("20") int timeoutSeconds
 ) {
     public boolean enabled() {
