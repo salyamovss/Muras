@@ -129,6 +129,7 @@ public class SecurityConfig {
                                 "/api/v1/catalog/materials/*/reviews",
                                 "/api/v1/catalog/review-requests/my")
                                 .hasAuthority(Permission.REQUEST_HISTORY_VIEW.name())
+                        .requestMatchers("/api/v1/catalog/translations/**").hasAnyRole("ADMIN", "SUPERADMIN")
                         .requestMatchers("/api/v1/catalog/review-requests").hasRole("SUPERADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/catalog/materials").hasRole("SUPERADMIN")
                         .requestMatchers("/api/v1/catalog/materials/**").hasAnyRole("ADMIN", "SUPERADMIN")
