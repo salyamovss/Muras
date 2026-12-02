@@ -65,6 +65,7 @@ when Docker is not running.
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | | SMTP |
 | `MAIL_ADMIN_URL` | `http://localhost:3000/admin` | Admin panel link in letters |
 | `SUPPORT_EMAIL` | | Mailbox for the "Support the project" form. A superadmin can override it in the admin panel; if both are empty, letters go to all superadmins |
+| `TRANSLATION_API_KEY` | | Google Cloud Translation API key. Fills the other languages of a material from the one the admin wrote. Empty = translation off |
 | `RATE_LIMIT_ENABLED`, `RATE_LIMIT_LOGIN`, `RATE_LIMIT_API`, ... | see `application.properties` | Request limits per IP |
 | `MAX_UPLOAD_SIZE` | `2GB` | Largest upload |
 
@@ -136,9 +137,26 @@ MinIO console is bound to the server's localhost only:
 - [ ] Set the superadmin's real email in the profile, admins write to it.
 - [ ] SMTP filled in and `MAIL_ENABLED=true`. Check by sending a message to an admin.
 - [ ] Mailbox for the support form set (`SUPPORT_EMAIL` or Admin panel > Messages). Send a test message from the "Support the project" page.
+- [ ] `TRANSLATION_API_KEY` set (see "Automatic translation" below). Check: open a new material,
+      fill the English title and press "Translate to other languages".
 - [ ] Donation QR code uploaded (Admin panel > Messages > "Support the project page"). Until then the page shows no QR block.
 - [ ] HTTPS works, then uncomment the `Strict-Transport-Security` line in
       `deploy/nginx/snippets/muras-security-headers.conf` and run `docker compose restart web`.
 - [ ] Backup cron is set and one backup was restored on a test machine.
 - [ ] The texts and contacts on the About / Contacts / Support / Terms pages are filled in
       (frontend, `src/pages/info/content.ts`).
+
+## Automatic translation
+
+The material form can fill the other languages from the one the admin wrote (or from the original
+language). It uses Google Cloud Translation, which knows Kyrgyz well.
+
+1. Create a project at console.cloud.google.com and link a billing account (a card is required,
+   but the first 500,000 characters a month are free; after that $20 per million).
+2. APIs & Services > Library > enable "Cloud Translation API".
+3. APIs & Services > Credentials > Create credentials > API key. Restrict the key to
+   "Cloud Translation API" and, if the server has a fixed IP, to that IP.
+4. Put the key into `deploy/.env` as `TRANSLATION_API_KEY` and run `docker compose up -d backend`.
+
+To be safe from surprise bills, set a budget alert in Billing > Budgets & alerts.
+

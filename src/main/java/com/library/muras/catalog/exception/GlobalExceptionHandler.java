@@ -95,6 +95,13 @@ public class GlobalExceptionHandler {
                 .body("Email could not be sent, try again later");
     }
 
+    @ExceptionHandler(TranslationUnavailableException.class)
+    public ResponseEntity<String> handleTranslation(TranslationUnavailableException ex) {
+        return ResponseEntity
+                .status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body("Automatic translation is unavailable, try again later or fill the text manually");
+    }
+
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<Map<String, Object>> handleAuthentication(AuthenticationException ex) {
         return ResponseEntity
