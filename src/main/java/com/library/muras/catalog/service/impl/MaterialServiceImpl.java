@@ -438,8 +438,6 @@ public class MaterialServiceImpl implements MaterialService {
     private void validateReadyForReview(Material material) {
         List<String> problems = new ArrayList<>();
 
-        if (isBlank(material.getSource())) problems.add("source");
-        if (isBlank(material.getRightsHolder())) problems.add("rightsHolder");
         if (isBlank(material.getYearOrPeriod())) problems.add("yearOrPeriod");
         if (material.getCountry() == null) problems.add("country");
         if (material.getCategories().isEmpty()) problems.add("category");
@@ -460,6 +458,8 @@ public class MaterialServiceImpl implements MaterialService {
             if (isBlank(t.getKeywords())) problems.add(code + ": keywords");
             if (isBlank(t.getAuthorName())) problems.add(code + ": authorName");
             if (isBlank(t.getPlaceOfOrigin())) problems.add(code + ": placeOfOrigin");
+            if (isBlank(t.getSource())) problems.add(code + ": source");
+            if (isBlank(t.getRightsHolder())) problems.add(code + ": rightsHolder");
         }
 
         // slug строится из английского названия

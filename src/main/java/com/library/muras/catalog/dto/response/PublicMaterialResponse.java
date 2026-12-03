@@ -13,8 +13,6 @@ public record PublicMaterialResponse(
         String materialTypeCode,
         AccessType accessType,
         UUID countryId,
-        String source,
-        String rightsHolder,
         String yearOrPeriod,
         Double placeLatitude,
         Double placeLongitude,
@@ -29,8 +27,8 @@ public record PublicMaterialResponse(
 ) {
 
     public static PublicMaterialResponse withSearchMatch(PublicMaterialResponse m, SearchMatch match) {
-        return new PublicMaterialResponse(m.id, m.slug, m.materialTypeCode, m.accessType, m.countryId, m.source,
-                m.rightsHolder, m.yearOrPeriod, m.placeLatitude, m.placeLongitude, m.categoryIds,
+        return new PublicMaterialResponse(m.id, m.slug, m.materialTypeCode, m.accessType, m.countryId,
+                m.yearOrPeriod, m.placeLatitude, m.placeLongitude, m.categoryIds,
                 m.originalLanguageCode, m.originalTitle, m.originalDescription, m.publishedAt, m.translations,
                 m.files, match);
     }

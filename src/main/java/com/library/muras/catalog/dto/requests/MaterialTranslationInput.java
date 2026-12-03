@@ -22,6 +22,12 @@ public record MaterialTranslationInput(
         String authorName,
 
         @Size(max = 255)
-        String placeOfOrigin
+        String placeOfOrigin,
+
+        @Size(max = 250)
+        String source,
+
+        @Size(max = 250)
+        String rightsHolder
 ) {
 }

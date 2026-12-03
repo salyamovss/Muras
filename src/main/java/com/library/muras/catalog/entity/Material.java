@@ -46,12 +46,6 @@ public class Material {
     @JoinColumn(name = "country_id")
     Country country;
 
-    @Column(name = "source", length = 250)
-    String source;
-
-    @Column(name = "rights_holder", length = 250)
-    String rightsHolder;
-
     // свободный текст: "1150", "1000-1200", "XI век"
     @Column(name = "year_or_period", length = 100)
     String yearOrPeriod;

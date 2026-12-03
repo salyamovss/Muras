@@ -11,6 +11,8 @@ public record MaterialTranslationResponse(
         String keywords,
         String authorName,
         String placeOfOrigin,
+        String source,
+        String rightsHolder,
         Instant createdAt,
         Instant updatedAt
 ) {
