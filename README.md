@@ -65,7 +65,9 @@ when Docker is not running.
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | | SMTP |
 | `MAIL_ADMIN_URL` | `http://localhost:3000/admin` | Admin panel link in letters |
 | `SUPPORT_EMAIL` | | Mailbox for the "Support the project" form. A superadmin can override it in the admin panel; if both are empty, letters go to all superadmins |
-| `TRANSLATION_API_KEY`, `TRANSLATION_REGION` | | Azure Translator key and region (e.g. `westeurope`). Fills the other languages of a material from the one the admin wrote. Empty key = translation off |
+| `TRANSLATION_PROVIDER` | `mymemory` | Service behind the "Translate" button in the material form: `mymemory` (free, no key) or `azure` |
+| `TRANSLATION_EMAIL` | | For `mymemory`: any working email, raises the free daily limit to ~50,000 characters |
+| `TRANSLATION_API_KEY`, `TRANSLATION_REGION` | | For `azure`: Translator key and region (e.g. `westeurope`) |
 | `RATE_LIMIT_ENABLED`, `RATE_LIMIT_LOGIN`, `RATE_LIMIT_API`, ... | see `application.properties` | Request limits per IP |
 | `MAX_UPLOAD_SIZE` | `2GB` | Largest upload |
 
@@ -137,7 +139,7 @@ MinIO console is bound to the server's localhost only:
 - [ ] Set the superadmin's real email in the profile, admins write to it.
 - [ ] SMTP filled in and `MAIL_ENABLED=true`. Check by sending a message to an admin.
 - [ ] Mailbox for the support form set (`SUPPORT_EMAIL` or Admin panel > Messages). Send a test message from the "Support the project" page.
-- [ ] `TRANSLATION_API_KEY` and `TRANSLATION_REGION` set (see "Automatic translation" below). Check: open a new material,
+- [ ] `TRANSLATION_EMAIL` set (see "Automatic translation" below). Check: open a new material,
       fill the English title and press "Translate to other languages".
 - [ ] Donation QR code uploaded (Admin panel > Messages > "Support the project page"). Until then the page shows no QR block.
 - [ ] HTTPS works, then uncomment the `Strict-Transport-Security` line in
@@ -149,24 +151,32 @@ MinIO console is bound to the server's localhost only:
 ## Automatic translation
 
 The material form can fill the other languages from the one the admin wrote (or from the original
-language). It uses Microsoft Azure Translator, which supports Kyrgyz. The free tier F0 gives
-2 million characters a month, enough for about 400 materials, and never bills: when the limit is
-reached, translation stops until the next month and the form says so.
+language). Two services are supported, chosen with `TRANSLATION_PROVIDER`.
 
-1. Sign up at portal.azure.com. Azure asks for a card only to confirm the account; the F0 tier is
-   not charged.
-2. Create a resource > search "Translator" > Create.
-   - Resource group: create new, e.g. `muras`.
-   - Region: any, e.g. `West Europe`. Remember it.
-   - Name: any, e.g. `muras-translator`.
-   - Pricing tier: **Free F0**.
-3. When it is created, open the resource > "Keys and Endpoint". Copy "KEY 1" and "Location/Region".
-4. Put them into `deploy/.env` (or `.env` next to the backend when running locally):
+### MyMemory (default)
+
+Free, no account, key or card. Nothing has to be set.
+
+- Limit: about 5,000 characters a day per server. With `TRANSLATION_EMAIL=<any working email>`
+  it is about 50,000 characters a day (one material with a long description is roughly
+  3,000-6,000 characters for two languages). When the limit is used up, the form says so and
+  translation works again the next day.
+- Long descriptions are sent in pieces of up to 450 bytes, the service does not accept more.
+- Quality is lower than Azure or Google, especially for Kyrgyz, so admins must read the result.
+
+### Azure Translator
+
+Better quality, 2 million characters a month free on the F0 tier, but needs an Azure account.
+
+1. Sign up at portal.azure.com.
+2. Create a resource > "Translator" > Create. Pricing tier: **Free F0**. Remember the region.
+3. Open the resource > "Keys and Endpoint", copy "KEY 1" and "Location/Region".
+4. In `deploy/.env`:
    ```
+   TRANSLATION_PROVIDER=azure
    TRANSLATION_API_KEY=<KEY 1>
    TRANSLATION_REGION=<Location/Region, e.g. westeurope>
    ```
-5. Restart the backend: `docker compose up -d backend`.
 
-If something is wrong (bad key, wrong region, monthly limit used up) the form shows the reason
-given by Azure.
+After changing these values run `docker compose up -d backend`. If something is wrong (bad key,
+limit used up) the form shows the reason given by the service.

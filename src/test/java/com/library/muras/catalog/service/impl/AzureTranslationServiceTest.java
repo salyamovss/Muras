@@ -53,7 +53,7 @@ class AzureTranslationServiceTest {
 
     private AzureTranslationService service(String key) {
         String url = "http://127.0.0.1:" + server.getAddress().getPort();
-        return new AzureTranslationService(new TranslationProperties(key, "westeurope", url, 5));
+        return new AzureTranslationService(new TranslationProperties("azure", null, key, "westeurope", null, url, 5));
     }
 
     private static Map<String, String> texts(String... pairs) {

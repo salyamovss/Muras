@@ -1,29 +1,24 @@
 package com.library.muras.catalog.service.impl;
 
 import com.library.muras.catalog.config.TranslationProperties;
-import com.library.muras.catalog.dto.requests.TranslateRequest;
-import com.library.muras.catalog.dto.response.TranslateResponse;
 import com.library.muras.catalog.exception.TranslationUnavailableException;
 import com.library.muras.catalog.exception.TranslationUnavailableException.Reason;
-import com.library.muras.catalog.service.TranslationService;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.MediaType;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
-import java.net.http.HttpClient;
-import java.time.Duration;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 @Slf4j
 @Service
-public class AzureTranslationService implements TranslationService {
+@ConditionalOnProperty(name = "muras.translation.provider", havingValue = "azure")
+public class AzureTranslationService extends AbstractTranslationService {
 
     // ограничения Azure на один запрос: до 1000 строк и 50 тыс. символов
     private static final int MAX_SEGMENTS = 1000;
@@ -34,50 +29,24 @@ public class AzureTranslationService implements TranslationService {
 
     public AzureTranslationService(TranslationProperties properties) {
         this.properties = properties;
-        // JDK HttpClient: HttpURLConnection теряет тело ответа 401, а в нём причина ошибки
-        var httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
-        var requestFactory = new JdkClientHttpRequestFactory(httpClient);
-        requestFactory.setReadTimeout(Duration.ofSeconds(properties.timeoutSeconds()));
-        this.restClient = RestClient.builder().requestFactory(requestFactory).build();
+        this.restClient = restClient(properties.timeoutSeconds());
     }
 
     @Override
     public boolean isEnabled() {
-        return properties.enabled();
+        return properties.hasApiKey();
     }
 
     @Override
-    public TranslateResponse translate(TranslateRequest request) {
+    protected void checkConfigured() {
         if (!isEnabled()) {
             throw new TranslationUnavailableException(Reason.NOT_CONFIGURED,
                     "TRANSLATION_API_KEY is not set on the server");
         }
-
-        List<String> fields = new ArrayList<>();
-        List<String> texts = new ArrayList<>();
-        request.texts().forEach((field, text) -> {
-            if (text != null && !text.isBlank()) {
-                fields.add(field);
-                texts.add(text);
-            }
-        });
-
-        String source = blankToNull(request.sourceLanguage());
-        Map<String, Map<String, String>> result = new LinkedHashMap<>();
-        for (String target : request.targetLanguages().stream().distinct().toList()) {
-            Map<String, String> translated = new LinkedHashMap<>();
-            if (!texts.isEmpty()) {
-                List<String> values = target.equals(source) ? texts : translateAll(texts, source, target);
-                for (int i = 0; i < fields.size(); i++) {
-                    translated.put(fields.get(i), values.get(i));
-                }
-            }
-            result.put(target, translated);
-        }
-        return new TranslateResponse(result);
     }
 
-    private List<String> translateAll(List<String> texts, String source, String target) {
+    @Override
+    protected List<String> translateTexts(List<String> texts, String source, String target) {
         List<String> out = new ArrayList<>(texts.size());
         List<String> batch = new ArrayList<>();
         int chars = 0;
@@ -95,7 +64,7 @@ public class AzureTranslationService implements TranslationService {
     }
 
     private List<String> call(List<String> texts, String source, String target) {
-        String uri = properties.url() + "/translate?api-version=3.0&to={to}" + (source != null ? "&from={from}" : "");
+        String uri = properties.azureUrl() + "/translate?api-version=3.0&to={to}" + (source != null ? "&from={from}" : "");
         Map<String, String> params = source != null ? Map.of("to", target, "from", source) : Map.of("to", target);
         List<Map<String, String>> body = texts.stream().map(text -> Map.of("Text", text)).toList();
 
@@ -150,10 +119,6 @@ public class AzureTranslationService implements TranslationService {
             // тело не JSON, хватит статуса
         }
         return "Translation service answered " + e.getStatusCode().value();
-    }
-
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
     }
 
     record AzureResult(List<AzureTranslation> translations) {
