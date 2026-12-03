@@ -91,3 +91,5 @@ databaseChangeLog:
       file: db/changelog/changes/044-category-cover.yaml
   - include:
       file: db/changelog/changes/045-material-place-point.yaml
+  - include:
+      file: db/changelog/changes/046-search-source-rights-holder.yaml

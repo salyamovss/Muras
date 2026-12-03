@@ -133,6 +133,15 @@ class MaterialSearchIntegrationTest {
     }
 
     @Test
+    void searchesSourceAndRightsHolder() {
+        jdbc.update("UPDATE materials SET source = 'Фонд Айтматова', rights_holder = 'Кыргызфильм' "
+                + "WHERE slug = 'songs'");
+
+        assertThat(publicSearch("айтматова")).containsExactly("songs");
+        assertThat(publicSearch("кыргызфильм")).containsExactly("songs");
+    }
+
+    @Test
     void findsAuthorsOfPublishedMaterials() {
         assertThat(translationRepository.findPublishedAuthors("ru", "%кар%", "кар", 3))
                 .containsExactly("Саякбай Каралаев");
