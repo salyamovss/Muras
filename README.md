@@ -39,8 +39,13 @@ Or only Postgres and MinIO in Docker and the backend from IntelliJ / Maven (it r
 
 ```sh
 docker compose up -d postgres minio
+docker compose stop backend   # if it was started before, it holds port 8080
 ./mvnw spring-boot:run        # needs DB_PASSWORD=mur@s123 and JWT_SECRET in .env
 ```
+
+In IntelliJ: open the project, run `MurasApplication`. In the run configuration the working
+directory must be the project root, otherwise `.env` is not found and the app fails on
+the empty `DB_PASSWORD` / `JWT_SECRET`.
 
 After changing `.env` restart the backend: `docker compose up -d backend`.
 
