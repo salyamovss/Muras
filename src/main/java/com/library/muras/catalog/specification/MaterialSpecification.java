@@ -114,12 +114,17 @@ public final class MaterialSpecification {
         if (searchQuery.isEmpty()) {
             return Specification.unrestricted();
         }
+        SearchQuery other = searchQuery.transliterated();
         return (root, query, cb) -> {
             Subquery<Integer> sub = query.subquery(Integer.class);
             Root<MaterialSearch> s = sub.from(MaterialSearch.class);
+            Predicate matches = cb.isTrue(searchFunction("material_search_matches", Boolean.class, s, searchQuery, cb));
+            if (!other.isEmpty()) {
+                matches = cb.or(matches,
+                        cb.isTrue(searchFunction("material_search_matches", Boolean.class, s, other, cb)));
+            }
             sub.select(cb.literal(1)).where(
-                    cb.equal(s.get(MaterialSearch_.materialId), root.get(Material_.id)),
-                    cb.isTrue(searchFunction("material_search_matches", Boolean.class, s, searchQuery, cb)));
+                    cb.equal(s.get(MaterialSearch_.materialId), root.get(Material_.id)), matches);
             return cb.exists(sub);
         };
     }
@@ -136,7 +141,14 @@ public final class MaterialSpecification {
                 } else {
                     Subquery<Float> rank = query.subquery(Float.class);
                     Root<MaterialSearch> s = rank.from(MaterialSearch.class);
-                    rank.select(searchFunction("material_search_rank", Float.class, s, searchQuery, cb))
+                    Expression<Float> score = searchFunction("material_search_rank", Float.class, s, searchQuery, cb);
+                    SearchQuery other = searchQuery.transliterated();
+                    if (!other.isEmpty()) {
+                        // совпадения в алфавите запроса важнее совпадений после транслитерации
+                        score = cb.sum(score, cb.prod(
+                                searchFunction("material_search_rank", Float.class, s, other, cb), 0.5f));
+                    }
+                    rank.select(score)
                             .where(cb.equal(s.get(MaterialSearch_.materialId), root.get(Material_.id)));
                     query.orderBy(cb.desc(rank), byDate, byId);
                 }

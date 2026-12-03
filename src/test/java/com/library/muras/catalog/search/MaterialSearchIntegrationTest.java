@@ -107,8 +107,19 @@ class MaterialSearchIntegrationTest {
                 + "WHERE language_code = 'ru' AND material_id = (SELECT id FROM materials WHERE slug = 'songs')");
 
         assertThat(publicSearch("айдарали")).containsExactly("songs");
+        assertThat(publicSearch("скгкгкгайдарцук")).containsExactly("songs");
         assertThat(hits("songs", "айдарали")).containsExactly("rightsHolder");
         assertThat(publicSearch("эпосы")).containsExactly("manas");
+    }
+
+    @Test
+    void findsAcrossLatinAndCyrillic() {
+        jdbc.update("UPDATE material_translations SET rights_holder = 'Айдар' "
+                + "WHERE language_code = 'ru' AND material_id = (SELECT id FROM materials WHERE slug = 'songs')");
+
+        assertThat(publicSearch("aidar")).containsExactly("songs");
+        assertThat(publicSearch("karalaev")).containsExactly("manas");
+        assertThat(hits("songs", "aidar")).containsExactly("rightsHolder");
     }
 
     @Test
