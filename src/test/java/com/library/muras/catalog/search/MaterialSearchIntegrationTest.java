@@ -94,9 +94,16 @@ class MaterialSearchIntegrationTest {
     }
 
     @Test
-    void allWordsMustMatch() {
-        assertThat(publicSearch("эпос каралаев")).containsExactly("manas");
-        assertThat(publicSearch("эпос неизвестен")).isEmpty();
+    void anyWordIsEnoughAndFullMatchesComeFirst() {
+        assertThat(publicSearch("эпос каралаев").getFirst()).isEqualTo("manas");
+        assertThat(publicSearch("эпос неизвестен")).containsExactlyInAnyOrder("manas", "songs");
+        assertThat(publicSearch("сымбат?ю каралаев")).containsExactly("manas");
+    }
+
+    @Test
+    void findsPartOfWord() {
+        assertThat(publicSearch("лаев")).containsExactly("manas");
+        assertThat(publicSearch("огатыр")).containsExactly("manas");
     }
 
     @Test
@@ -142,6 +149,8 @@ class MaterialSearchIntegrationTest {
 
         assertThat(publicSearch("айтматова")).containsExactly("songs");
         assertThat(publicSearch("кыргызфильм")).containsExactly("songs");
+        assertThat(publicSearch("кыргызфильм?ю")).containsExactly("songs");
+        assertThat(publicSearch("кыргызфильмю")).containsExactly("songs");
     }
 
     @Test

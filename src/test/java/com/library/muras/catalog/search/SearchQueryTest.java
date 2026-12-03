@@ -31,10 +31,17 @@ class SearchQueryTest {
 
     @Test
     void limitsWordCountAndLength() {
-        SearchQuery query = SearchQuery.parse("a b c d e f g h i j " + "x".repeat(80));
+        SearchQuery query = SearchQuery.parse("aa bb cc dd ee ff gg hh ii jj " + "x".repeat(80));
 
         assertThat(query.words()).hasSize(8);
         assertThat(SearchQuery.parse("y".repeat(80)).words().getFirst()).hasSize(50);
+    }
+
+    @Test
+    void dropsStrayLettersNextToWords() {
+        assertThat(SearchQuery.parse("сымбат?ю").words()).containsExactly("сымбат");
+        assertThat(SearchQuery.parse("манас 1").words()).containsExactly("манас", "1");
+        assertThat(SearchQuery.parse("ю").words()).containsExactly("ю");
     }
 
     @Test

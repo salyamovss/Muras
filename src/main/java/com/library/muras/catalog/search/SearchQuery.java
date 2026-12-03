@@ -20,12 +20,16 @@ public record SearchQuery(List<String> words) {
         List<String> words = new ArrayList<>();
         if (input != null) {
             Matcher matcher = WORD.matcher(input.toLowerCase(Locale.ROOT));
-            while (matcher.find() && words.size() < MAX_WORDS) {
+            while (matcher.find() && words.size() < MAX_WORDS * 2) {
                 String word = matcher.group();
                 words.add(word.length() > MAX_WORD_LENGTH ? word.substring(0, MAX_WORD_LENGTH) : word);
             }
         }
-        return new SearchQuery(List.copyOf(words));
+        // одиночная буква рядом с нормальными словами обычно опечатка ("сымбат?ю"), её не ищем
+        if (words.stream().anyMatch(w -> w.length() > 1)) {
+            words.removeIf(w -> w.length() == 1 && Character.isLetter(w.charAt(0)));
+        }
+        return new SearchQuery(List.copyOf(words.subList(0, Math.min(words.size(), MAX_WORDS))));
     }
 
     public boolean isEmpty() {
