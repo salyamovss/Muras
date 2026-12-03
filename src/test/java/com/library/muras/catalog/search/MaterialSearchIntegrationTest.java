@@ -1,5 +1,6 @@
 package com.library.muras.catalog.search;
 
+import com.library.muras.catalog.dto.response.SearchMatch;
 import com.library.muras.catalog.entity.Material;
 import com.library.muras.catalog.repository.MaterialRepository;
 import com.library.muras.catalog.repository.MaterialTranslationRepository;
@@ -13,11 +14,13 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -142,6 +145,24 @@ class MaterialSearchIntegrationTest {
     }
 
     @Test
+    void searchesMaterialTypeName() {
+        assertThat(publicSearch("аудио")).containsExactly("songs");
+    }
+
+    @Test
+    void showsWhereSearchMatched() {
+        jdbc.update("UPDATE materials SET rights_holder = 'Айдар' WHERE slug = 'manas'");
+
+        assertThat(hits("manas", "айдар")).containsExactly("rightsHolder");
+        assertThat(hits("manas", "каралаев")).containsExactly("author");
+        assertThat(hits("manas", "богатырях")).containsExactly("description");
+        assertThat(hits("songs", "история")).containsExactly("category");
+
+        assertThat(match("manas", "богатыр").snippet()).contains("⟦богатырях⟧");
+        assertThat(match("manas", "айдар").snippet()).isNull();
+    }
+
+    @Test
     void findsAuthorsOfPublishedMaterials() {
         assertThat(translationRepository.findPublishedAuthors("ru", "%кар%", "кар", 3))
                 .containsExactly("Саякбай Каралаев");
@@ -191,6 +212,15 @@ class MaterialSearchIntegrationTest {
                                  'felt-craft', 'traditional-knowledge')
                 """, Integer.class);
         assertThat(names).isEqualTo(18);
+    }
+
+    private List<String> hits(String slug, String search) {
+        return match(slug, search).fields();
+    }
+
+    private SearchMatch match(String slug, String search) {
+        UUID id = jdbc.queryForObject("SELECT id FROM materials WHERE slug = ?", UUID.class, slug);
+        return new SearchMatchFinder(new NamedParameterJdbcTemplate(jdbc)).find(List.of(id), search, "ru").get(id);
     }
 
     private List<String> publicSearch(String search) {
