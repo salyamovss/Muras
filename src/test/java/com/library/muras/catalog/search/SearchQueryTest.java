@@ -45,6 +45,12 @@ class SearchQueryTest {
     }
 
     @Test
+    void transliteratesToOtherAlphabet() {
+        assertThat(SearchQuery.parse("Aidar 1995").transliterated().words()).containsExactly("айдар", "1995");
+        assertThat(SearchQuery.parse("1995").transliterated().isEmpty()).isTrue();
+    }
+
+    @Test
     void keepsKyrgyzLetters() {
         assertThat(SearchQuery.parse("Өзбек ырлары, Түңкү").words()).containsExactly("өзбек", "ырлары", "түңкү");
     }

@@ -1,0 +1,23 @@
+databaseChangeLog:
+  # Материал находится и тогда, когда его слово входит в более длинное слово запроса: "айдарали" находит "Айдар".
+  # Слова короче 4 букв так не ищутся, иначе совпадало бы почти всё.
+  - changeSet:
+      id: 049-1-search-longer-query-word
+      author: Symbat
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            splitStatements: false
+            sql: |
+              CREATE OR REPLACE FUNCTION material_search_word_in(content text, w text) RETURNS boolean
+              LANGUAGE sql STABLE AS $$
+                  SELECT CASE WHEN length(w) < 2 THEN false
+                              ELSE strpos(content, w) > 0
+                                   OR content %> w
+                                   OR (length(w) > 4 AND EXISTS (
+                                       SELECT 1 FROM regexp_split_to_table(content, '[^[:alnum:]]+') AS token
+                                       WHERE length(token) >= 4 AND strpos(w, token) > 0))
+                         END
+              $$;

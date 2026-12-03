@@ -32,6 +32,16 @@ public record SearchQuery(List<String> words) {
         return new SearchQuery(List.copyOf(words.subList(0, Math.min(words.size(), MAX_WORDS))));
     }
 
+    // тот же запрос в другом алфавите: "aidar" -> "айдар", "манас" -> "manas". Пустой, если переводить нечего
+    public SearchQuery transliterated() {
+        List<String> converted = new ArrayList<>();
+        for (String word : words) {
+            String other = Transliteration.convert(word);
+            converted.add(other == null || other.isEmpty() ? word : other);
+        }
+        return converted.equals(words) ? new SearchQuery(List.of()) : new SearchQuery(List.copyOf(converted));
+    }
+
     public boolean isEmpty() {
         return words.isEmpty();
     }

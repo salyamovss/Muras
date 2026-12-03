@@ -29,7 +29,7 @@ public class SearchMatchFinder {
         }
         MapSqlParameterSource params = new MapSqlParameterSource()
                 .addValue("ids", materialIds)
-                .addValue("words", query.text())
+                .addValue("words", (query.text() + " " + query.transliterated().text()).trim())
                 .addValue("lang", lang);
         jdbc.query("""
                 SELECT id, hits,

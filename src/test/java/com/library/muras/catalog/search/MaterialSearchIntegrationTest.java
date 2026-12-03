@@ -89,7 +89,8 @@ class MaterialSearchIntegrationTest {
     @Test
     void searchesCategoryCountryAndPeriod() {
         assertThat(publicSearch("тарых")).containsExactly("songs");
-        assertThat(publicSearch("kyrgyzstan")).containsExactly("manas");
+        // "kyrgyzstan" содержит название языка оригинала "Kyrgyz", но страна совпадает только у manas
+        assertThat(publicSearch("kyrgyzstan").getFirst()).isEqualTo("manas");
         assertThat(publicSearch("1950")).containsExactly("songs");
     }
 
@@ -98,6 +99,27 @@ class MaterialSearchIntegrationTest {
         assertThat(publicSearch("эпос каралаев").getFirst()).isEqualTo("manas");
         assertThat(publicSearch("эпос неизвестен")).containsExactlyInAnyOrder("manas", "songs");
         assertThat(publicSearch("сымбат?ю каралаев")).containsExactly("manas");
+    }
+
+    @Test
+    void findsWordInsideLongerQueryWord() {
+        jdbc.update("UPDATE material_translations SET rights_holder = 'Айдар' "
+                + "WHERE language_code = 'ru' AND material_id = (SELECT id FROM materials WHERE slug = 'songs')");
+
+        assertThat(publicSearch("айдарали")).containsExactly("songs");
+        assertThat(publicSearch("скгкгкгайдарцук")).containsExactly("songs");
+        assertThat(hits("songs", "айдарали")).containsExactly("rightsHolder");
+        assertThat(publicSearch("эпосы")).containsExactly("manas");
+    }
+
+    @Test
+    void findsAcrossLatinAndCyrillic() {
+        jdbc.update("UPDATE material_translations SET rights_holder = 'Айдар' "
+                + "WHERE language_code = 'ru' AND material_id = (SELECT id FROM materials WHERE slug = 'songs')");
+
+        assertThat(publicSearch("aidar")).containsExactly("songs");
+        assertThat(publicSearch("karalaev")).containsExactly("manas");
+        assertThat(hits("songs", "aidar")).containsExactly("rightsHolder");
     }
 
     @Test
@@ -148,9 +170,9 @@ class MaterialSearchIntegrationTest {
                 + "WHERE language_code = 'ru' AND material_id = (SELECT id FROM materials WHERE slug = 'songs')");
 
         assertThat(publicSearch("айтматова")).containsExactly("songs");
-        assertThat(publicSearch("кыргызфильм")).containsExactly("songs");
-        assertThat(publicSearch("кыргызфильм?ю")).containsExactly("songs");
-        assertThat(publicSearch("кыргызфильмю")).containsExactly("songs");
+        assertThat(publicSearch("кыргызфильм").getFirst()).isEqualTo("songs");
+        assertThat(publicSearch("кыргызфильм?ю").getFirst()).isEqualTo("songs");
+        assertThat(publicSearch("кыргызфильмю").getFirst()).isEqualTo("songs");
     }
 
     @Test
