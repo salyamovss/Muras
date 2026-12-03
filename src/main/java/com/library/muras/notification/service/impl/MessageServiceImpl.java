@@ -5,6 +5,7 @@ import com.library.muras.auth.dal.enums.Role;
 import com.library.muras.auth.dal.repository.UserRepository;
 import com.library.muras.auth.service.impl.CurrentUserService;
 import com.library.muras.catalog.exception.BadRequestException;
+import com.library.muras.catalog.exception.ErrorCode;
 import com.library.muras.notification.dto.request.MessageRequest;
 import com.library.muras.notification.dto.response.MessageResponse;
 import com.library.muras.notification.dto.response.RecipientResponse;
@@ -44,7 +45,7 @@ public class MessageServiceImpl implements MessageService {
 
         List<User> reachable = recipients.stream().filter(u -> u.getEmail() != null).toList();
         if (reachable.isEmpty()) {
-            throw new BadRequestException("None of the recipients has an email");
+            throw new BadRequestException(ErrorCode.RECIPIENTS_WITHOUT_EMAIL, "None of the recipients has an email");
         }
 
         emailService.send(new EmailMessage(
@@ -80,12 +81,12 @@ public class MessageServiceImpl implements MessageService {
             }
             List<User> users = findActive(ids);
             if (users.stream().anyMatch(u -> u.getRole() != Role.SUPERADMIN)) {
-                throw new BadRequestException("Admins can write only to superadmins");
+                throw new BadRequestException(ErrorCode.RECIPIENTS_ONLY_SUPERADMINS, "Admins can write only to superadmins");
             }
             return users;
         }
         if (noIds) {
-            throw new BadRequestException("Choose at least one recipient");
+            throw new BadRequestException(ErrorCode.RECIPIENTS_REQUIRED, "Choose at least one recipient");
         }
         return findActive(ids);
     }
@@ -93,7 +94,7 @@ public class MessageServiceImpl implements MessageService {
     private List<User> findActive(Set<UUID> ids) {
         List<User> users = userRepository.findAllById(ids).stream().filter(User::isEnabled).toList();
         if (users.size() != ids.size()) {
-            throw new BadRequestException("Some recipients were not found or are disabled");
+            throw new BadRequestException(ErrorCode.RECIPIENTS_NOT_FOUND, "Some recipients were not found or are disabled");
         }
         return users;
     }

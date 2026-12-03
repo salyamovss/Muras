@@ -68,7 +68,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
         response.getWriter().write(
-                "{\"status\":429,\"error\":\"Too Many Requests\",\"message\":\"Too many requests, try again later\"}");
+                "{\"status\":429,\"code\":\"TOO_MANY_REQUESTS\",\"message\":\"Too many requests, try again later\"}");
     }
 
     private record Rule(String name, int limit, Duration period) {

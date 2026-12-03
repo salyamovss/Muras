@@ -10,6 +10,7 @@ import com.library.muras.catalog.enums.ReviewDecision;
 import com.library.muras.catalog.enums.ReviewRequestType;
 import com.library.muras.catalog.event.MaterialReviewEvent;
 import com.library.muras.catalog.exception.BadRequestException;
+import com.library.muras.catalog.exception.ErrorCode;
 import com.library.muras.catalog.repository.MaterialRepository;
 import com.library.muras.catalog.repository.ReviewRemarkRepository;
 import com.library.muras.notification.config.MailProperties;
@@ -79,7 +80,7 @@ public class NotificationServiceImpl implements NotificationService {
 
         List<String> recipients = superAdminEmails();
         if (recipients.isEmpty()) {
-            throw new BadRequestException("No superadmin has an email to receive the request");
+            throw new BadRequestException(ErrorCode.SUPERADMINS_WITHOUT_EMAIL, "No superadmin has an email to receive the request");
         }
         emailService.send(new EmailMessage(recipients, "Запрос на новый язык оригинала",
                 text.toString(), admin.getEmail()));

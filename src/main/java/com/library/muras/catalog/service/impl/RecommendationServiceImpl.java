@@ -7,6 +7,7 @@ import com.library.muras.catalog.entity.Material;
 import com.library.muras.catalog.entity.RecommendedMaterial;
 import com.library.muras.catalog.enums.MaterialStatus;
 import com.library.muras.catalog.exception.BadRequestException;
+import com.library.muras.catalog.exception.ErrorCode;
 import com.library.muras.catalog.mapper.MaterialMapper;
 import com.library.muras.catalog.mapper.PublicMaterialMapper;
 import com.library.muras.catalog.repository.MaterialRepository;
@@ -51,7 +52,7 @@ public class RecommendationServiceImpl implements RecommendationService {
     public List<MaterialResponse> replace(RecommendationsRequest request) {
         List<UUID> ids = request.materialIds();
         if (new HashSet<>(ids).size() != ids.size()) {
-            throw new BadRequestException("Materials must not repeat");
+            throw new BadRequestException(ErrorCode.RECOMMENDATIONS_REPEAT, "Materials must not repeat");
         }
 
         Map<UUID, Material> found = materialRepository.findAllById(ids).stream()
@@ -59,7 +60,7 @@ public class RecommendationServiceImpl implements RecommendationService {
         List<Material> materials = ids.stream().map(id -> {
             Material material = found.get(id);
             if (material == null || !isPublic(material)) {
-                throw new BadRequestException("Only published materials can be recommended: " + id);
+                throw new BadRequestException(ErrorCode.RECOMMENDATION_NOT_PUBLISHED, "Only published materials can be recommended: " + id);
             }
             return material;
         }).toList();

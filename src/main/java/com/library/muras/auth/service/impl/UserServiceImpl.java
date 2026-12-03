@@ -11,6 +11,7 @@ import com.library.muras.auth.dal.repository.UserRepository;
 import com.library.muras.auth.service.RefreshTokenService;
 import com.library.muras.auth.service.UserService;
 import com.library.muras.catalog.exception.BadRequestException;
+import com.library.muras.catalog.exception.ErrorCode;
 import com.library.muras.catalog.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -44,7 +45,7 @@ public class UserServiceImpl implements UserService {
 
         String username = request.username().trim().toLowerCase(Locale.ROOT);
         if (userRepository.findByUsernameIgnoreCase(username).isPresent()) {
-            throw new BadRequestException("Username already taken");
+            throw new BadRequestException(ErrorCode.USERNAME_TAKEN, "Username already taken");
         }
         String email = normalizeEmail(request.email());
         checkEmailFree(email, null);
@@ -65,7 +66,7 @@ public class UserServiceImpl implements UserService {
         try {
             userRepository.saveAndFlush(user);
         } catch (DataIntegrityViolationException e) {
-            throw new BadRequestException("Username or email already taken");
+            throw new BadRequestException(ErrorCode.USERNAME_OR_EMAIL_TAKEN, "Username or email already taken");
         }
         return toResponse(user);
     }
@@ -179,14 +180,15 @@ public class UserServiceImpl implements UserService {
     private void ensureNotLastSuperAdmin(User user) {
         if (user.getRole() == Role.SUPERADMIN && user.isEnabled()
                 && userRepository.countByRoleAndEnabledTrue(Role.SUPERADMIN) <= 1) {
-            throw new BadRequestException("Cannot remove the last active SUPERADMIN");
+            throw new BadRequestException(ErrorCode.LAST_SUPERADMIN, "Cannot remove the last active SUPERADMIN");
         }
     }
 
     private void ensureNotLastUserManager(User user) {
         if (user.getRole() == Role.SUPERADMIN && user.isEnabled() && user.hasPermission(Permission.USER_MANAGE)
                 && userRepository.countActiveWithPermission(Role.SUPERADMIN, Permission.USER_MANAGE) <= 1) {
-            throw new BadRequestException("At least one active SUPERADMIN must keep user management");
+            throw new BadRequestException(ErrorCode.LAST_USER_MANAGER,
+                    "At least one active SUPERADMIN must keep user management");
         }
     }
 
@@ -194,7 +196,7 @@ public class UserServiceImpl implements UserService {
         userRepository.findByEmailIgnoreCase(email)
                 .filter(other -> !other.getId().equals(ownerId))
                 .ifPresent(other -> {
-                    throw new BadRequestException("Email already used by another user");
+                    throw new BadRequestException(ErrorCode.EMAIL_TAKEN, "Email already used by another user");
                 });
     }
 

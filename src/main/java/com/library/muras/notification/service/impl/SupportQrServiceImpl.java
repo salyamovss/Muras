@@ -1,6 +1,7 @@
 package com.library.muras.notification.service.impl;
 
 import com.library.muras.catalog.exception.BadRequestException;
+import com.library.muras.catalog.exception.ErrorCode;
 import com.library.muras.catalog.exception.NotFoundException;
 import com.library.muras.catalog.service.FileTypeDetector;
 import com.library.muras.common.storage.FileStorage;
@@ -66,15 +67,16 @@ public class SupportQrServiceImpl implements SupportQrService {
     @Transactional
     public SupportPageResponse upload(MultipartFile file) {
         if (file == null || file.isEmpty()) {
-            throw new BadRequestException("File is empty");
+            throw new BadRequestException(ErrorCode.FILE_EMPTY, "File is empty");
         }
         if (file.getSize() > MAX_BYTES) {
-            throw new BadRequestException("QR code image must be up to 2 MB");
+            throw new BadRequestException(ErrorCode.IMAGE_TOO_LARGE, "QR code image must be up to 2 MB", Map.of("maxMb", 2));
         }
         String contentType = detect(file);
         String extension = EXTENSIONS.get(contentType);
         if (extension == null) {
-            throw new BadRequestException("QR code must be a PNG, JPG or WebP image");
+            throw new BadRequestException(ErrorCode.IMAGE_TYPE_UNSUPPORTED, "QR code must be a PNG, JPG or WebP image",
+                    Map.of("formats", "PNG, JPG, WebP"));
         }
 
         String key = "site/support-qr-" + UUID.randomUUID() + "." + extension;

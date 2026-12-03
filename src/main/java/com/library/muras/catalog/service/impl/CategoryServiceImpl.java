@@ -5,6 +5,7 @@ import com.library.muras.catalog.dto.response.CategoryResponse;
 import com.library.muras.catalog.dto.response.PublicCategoryResponse;
 import com.library.muras.catalog.entity.Category;
 import com.library.muras.catalog.exception.ConflictException;
+import com.library.muras.catalog.exception.ErrorCode;
 import com.library.muras.catalog.exception.NotFoundException;
 import com.library.muras.catalog.repository.CategoryRepository;
 import com.library.muras.catalog.repository.MaterialRepository;
@@ -46,7 +47,7 @@ public class CategoryServiceImpl implements CategoryService {
     @Override
     public CategoryResponse create(CategorySaveRequest request) {
         if (categoryRepository.existsBySlug(request.slug())) {
-            throw new ConflictException("Category already exists: " + request.slug());
+            throw new ConflictException(ErrorCode.CATEGORY_EXISTS, "Category already exists: " + request.slug());
         }
         Category category = new Category();
         category.setSlug(request.slug());
@@ -61,7 +62,7 @@ public class CategoryServiceImpl implements CategoryService {
     public CategoryResponse update(UUID id, CategorySaveRequest request) {
         Category category = find(id);
         if (categoryRepository.existsBySlugAndIdNot(request.slug(), id)) {
-            throw new ConflictException("Category already exists: " + request.slug());
+            throw new ConflictException(ErrorCode.CATEGORY_EXISTS, "Category already exists: " + request.slug());
         }
         category.setSlug(request.slug());
         category.getNames().clear();
@@ -87,7 +88,7 @@ public class CategoryServiceImpl implements CategoryService {
     public void delete(UUID id) {
         Category category = find(id);
         if (materialRepository.existsByCategories_Id(id)) {
-            throw new ConflictException("Category is in use: " + category.getSlug());
+            throw new ConflictException(ErrorCode.CATEGORY_IN_USE, "Category is in use: " + category.getSlug());
         }
         categoryRepository.delete(category);
     }

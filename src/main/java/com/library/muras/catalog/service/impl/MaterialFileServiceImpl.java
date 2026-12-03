@@ -13,6 +13,7 @@ import com.library.muras.catalog.enums.FileRole;
 import com.library.muras.catalog.enums.MaterialFormat;
 import com.library.muras.catalog.enums.MaterialStatus;
 import com.library.muras.catalog.exception.BadRequestException;
+import com.library.muras.catalog.exception.ErrorCode;
 import com.library.muras.catalog.exception.NotFoundException;
 import com.library.muras.catalog.exception.RangeNotSatisfiableException;
 import com.library.muras.catalog.mapper.MaterialFileMapper;
@@ -40,6 +41,7 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 
 @Slf4j
@@ -68,19 +70,22 @@ public class MaterialFileServiceImpl implements MaterialFileService {
         materialAccess.requireEditable(material, currentUser);
 
         if (file == null || file.isEmpty()) {
-            throw new BadRequestException("File is empty");
+            throw new BadRequestException(ErrorCode.FILE_EMPTY, "File is empty");
         }
         String fileName = cleanFileName(file.getOriginalFilename());
         String contentType = detectContentType(file, fileName);
         MaterialFormat format = MaterialFormat.fromContentType(contentType)
-                .orElseThrow(() -> new BadRequestException("Unsupported file format: " + contentType));
+                .orElseThrow(() -> new BadRequestException(ErrorCode.FILE_FORMAT_UNSUPPORTED,
+                        "Unsupported file format: " + contentType));
         if (role == FileRole.COVER && format != MaterialFormat.IMAGE) {
-            throw new BadRequestException("Cover must be a JPG or PNG image");
+            throw new BadRequestException(ErrorCode.IMAGE_TYPE_UNSUPPORTED, "Cover must be a JPG or PNG image",
+                    Map.of("formats", "JPG, PNG"));
         }
         long maxBytes = properties.maxBytes(format);
         if (file.getSize() > maxBytes) {
-            throw new BadRequestException("File is too large for " + format + ", max "
-                    + DataSize.ofBytes(maxBytes).toMegabytes() + " MB");
+            long maxMb = DataSize.ofBytes(maxBytes).toMegabytes();
+            throw new BadRequestException(ErrorCode.FILE_TOO_LARGE, "File is too large for " + format + ", max "
+                    + maxMb + " MB", Map.of("format", format.name(), "maxMb", maxMb));
         }
 
         // основной файл и обложка у материала по одному: новый заменяет старый
