@@ -31,10 +31,6 @@ public record MaterialSaveRequest(
 
         // ниже необязательно для черновика, проверяется при отправке на проверку
         UUID countryId,
-        @Size(max = 250)
-        String source,
-        @Size(max = 250)
-        String rightsHolder,
         @Size(max = 100)
         String yearOrPeriod,
         @DecimalMin("-90") @DecimalMax("90")

@@ -48,6 +48,13 @@ public class MaterialTranslation {
     @Column(name = "place_of_origin", length = 255)
     String placeOfOrigin;
 
+    // источник и правообладатель тоже переводятся, как и остальные поля версии
+    @Column(name = "source", length = 250)
+    String source;
+
+    @Column(name = "rights_holder", length = 250)
+    String rightsHolder;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     Instant createdAt = Instant.now();
 

@@ -137,8 +137,8 @@ class MaterialSearchIntegrationTest {
 
     @Test
     void searchesSourceAndRightsHolder() {
-        jdbc.update("UPDATE materials SET source = 'Фонд Айтматова', rights_holder = 'Кыргызфильм' "
-                + "WHERE slug = 'songs'");
+        jdbc.update("UPDATE material_translations SET source = 'Фонд Айтматова', rights_holder = 'Кыргызфильм' "
+                + "WHERE language_code = 'ru' AND material_id = (SELECT id FROM materials WHERE slug = 'songs')");
 
         assertThat(publicSearch("айтматова")).containsExactly("songs");
         assertThat(publicSearch("кыргызфильм")).containsExactly("songs");
@@ -151,7 +151,8 @@ class MaterialSearchIntegrationTest {
 
     @Test
     void showsWhereSearchMatched() {
-        jdbc.update("UPDATE materials SET rights_holder = 'Айдар' WHERE slug = 'manas'");
+        jdbc.update("UPDATE material_translations SET rights_holder = 'Айдар' "
+                + "WHERE material_id = (SELECT id FROM materials WHERE slug = 'manas')");
 
         assertThat(hits("manas", "айдар")).containsExactly("rightsHolder");
         assertThat(hits("manas", "каралаев")).containsExactly("author");

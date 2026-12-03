@@ -6,6 +6,8 @@ public record PublicTranslationResponse(
         String description,
         String keywords,
         String authorName,
-        String placeOfOrigin
+        String placeOfOrigin,
+        String source,
+        String rightsHolder
 ) {
 }

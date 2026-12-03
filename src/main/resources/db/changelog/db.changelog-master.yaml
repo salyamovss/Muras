@@ -93,3 +93,5 @@ databaseChangeLog:
       file: db/changelog/changes/045-material-place-point.yaml
   - include:
       file: db/changelog/changes/046-search-all-material-fields.yaml
+  - include:
+      file: db/changelog/changes/047-translation-source-rights-holder.yaml
