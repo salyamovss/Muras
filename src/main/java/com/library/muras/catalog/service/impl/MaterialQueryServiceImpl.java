@@ -7,6 +7,7 @@ import com.library.muras.catalog.dto.requests.MaterialFilterRequest;
 import com.library.muras.catalog.dto.response.MaterialResponse;
 import com.library.muras.catalog.dto.response.MaterialStatsResponse;
 import com.library.muras.catalog.dto.response.PublicMaterialResponse;
+import com.library.muras.catalog.dto.response.SearchMatch;
 import com.library.muras.catalog.entity.Material;
 import com.library.muras.catalog.enums.MaterialSort;
 import com.library.muras.catalog.enums.MaterialStatus;
@@ -16,6 +17,7 @@ import com.library.muras.catalog.mapper.MaterialMapper;
 import com.library.muras.catalog.mapper.PublicMaterialMapper;
 import com.library.muras.catalog.repository.MaterialRepository;
 import com.library.muras.catalog.repository.StatusCount;
+import com.library.muras.catalog.search.SearchMatchFinder;
 import com.library.muras.catalog.search.SearchQuery;
 import com.library.muras.catalog.service.MaterialQueryService;
 import com.library.muras.catalog.service.OriginalLanguageService;
@@ -32,6 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -43,6 +46,7 @@ public class MaterialQueryServiceImpl implements MaterialQueryService {
     private final MaterialMapper materialMapper;
     private final PublicMaterialMapper publicMaterialMapper;
     private final CurrentUserService currentUserService;
+    private final SearchMatchFinder searchMatchFinder;
 
     @Transactional(readOnly = true)
     @Override
@@ -82,7 +86,16 @@ public class MaterialQueryServiceImpl implements MaterialQueryService {
                 .and(MaterialSpecification.withFilters(filters));
 
         // на сайте «новые» и «старые» считаются по дате публикации
-        return find(spec, filters, page, size, "publishedAt", "publishedAt").map(publicMaterialMapper::toResponse);
+        Page<PublicMaterialResponse> found = find(spec, filters, page, size, "publishedAt", "publishedAt")
+                .map(publicMaterialMapper::toResponse);
+        String search = filters == null ? null : filters.getSearch();
+        if (SearchQuery.parse(search).isEmpty()) {
+            return found;
+        }
+        List<UUID> ids = found.getContent().stream().map(PublicMaterialResponse::id).toList();
+        Map<UUID, SearchMatch> matches = searchMatchFinder.find(ids, search, matchLanguage(filters.getLang()));
+        return found.map(material ->
+                PublicMaterialResponse.withSearchMatch(material, matches.get(material.id())));
     }
 
     @Transactional(readOnly = true)
@@ -142,6 +155,10 @@ public class MaterialQueryServiceImpl implements MaterialQueryService {
             return filters.getSort();
         }
         return SearchQuery.parse(filters.getSearch()).isEmpty() ? MaterialSort.UPDATED : MaterialSort.RELEVANCE;
+    }
+
+    private String matchLanguage(String lang) {
+        return OriginalLanguageService.isMain(lang) ? lang : DEFAULT_TITLE_LANGUAGE;
     }
 
     private String titleLanguage(String lang) {

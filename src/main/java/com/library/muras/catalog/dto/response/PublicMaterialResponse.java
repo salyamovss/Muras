@@ -24,6 +24,14 @@ public record PublicMaterialResponse(
         String originalDescription,
         Instant publishedAt,
         List<PublicTranslationResponse> translations,
-        List<MaterialFileResponse> files
+        List<MaterialFileResponse> files,
+        SearchMatch searchMatch
 ) {
+
+    public static PublicMaterialResponse withSearchMatch(PublicMaterialResponse m, SearchMatch match) {
+        return new PublicMaterialResponse(m.id, m.slug, m.materialTypeCode, m.accessType, m.countryId, m.source,
+                m.rightsHolder, m.yearOrPeriod, m.placeLatitude, m.placeLongitude, m.categoryIds,
+                m.originalLanguageCode, m.originalTitle, m.originalDescription, m.publishedAt, m.translations,
+                m.files, match);
+    }
 }

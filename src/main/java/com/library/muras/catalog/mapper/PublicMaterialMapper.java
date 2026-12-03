@@ -17,6 +17,7 @@ public interface PublicMaterialMapper {
     @Mapping(target = "materialTypeCode", source = "materialType.code")
     @Mapping(target = "countryId", source = "country.id")
     @Mapping(target = "categoryIds", source = "categories")
+    @Mapping(target = "searchMatch", ignore = true)
     PublicMaterialResponse toResponse(Material material);
 
     @Mapping(target = "languageCode", source = "language.code")
