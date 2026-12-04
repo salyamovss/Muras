@@ -1,6 +1,8 @@
 package com.library.muras.common.config;
 
 import com.library.muras.auth.dal.enums.Permission;
+import com.library.muras.catalog.exception.ErrorCode;
+import com.library.muras.catalog.exception.GlobalExceptionHandler;
 import com.library.muras.common.config.jwt.JwtAuthenticationFilter;
 import com.library.muras.common.security.CustomUserDetailsService;
 import jakarta.servlet.http.HttpServletResponse;
@@ -12,9 +14,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.DisabledException;
-import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.authorization.AuthorityAuthorizationManager;
 import org.springframework.security.authorization.AuthorizationManager;
@@ -24,7 +23,6 @@ import org.springframework.security.config.annotation.authentication.configurati
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -60,10 +58,9 @@ public class SecurityConfig {
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((request, response, authException) ->
                                 writeError(response, HttpServletResponse.SC_UNAUTHORIZED,
-                                        "Unauthorized", unauthorizedMessage(authException)))
+                                        GlobalExceptionHandler.authErrorCode(authException)))
                         .accessDeniedHandler((request, response, accessDeniedException) ->
-                                writeError(response, HttpServletResponse.SC_FORBIDDEN,
-                                        "Forbidden", "Access denied")))
+                                writeError(response, HttpServletResponse.SC_FORBIDDEN, ErrorCode.ACCESS_DENIED)))
                 .authorizeHttpRequests(auth -> auth
                         // auth
                         .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/refresh", "/auth/logout").permitAll()
@@ -211,25 +208,12 @@ public class SecurityConfig {
         return new SecureRandom();
     }
 
-    private static String unauthorizedMessage(AuthenticationException e) {
-        if (e instanceof BadCredentialsException) {
-            return "Invalid username or password";
-        }
-        if (e instanceof LockedException) {
-            return "Account temporarily locked";
-        }
-        if (e instanceof DisabledException) {
-            return "Account disabled";
-        }
-        return "Authentication required or token invalid";
-    }
-
-    private static void writeError(HttpServletResponse response, int status, String error, String message)
-            throws IOException {
+    private static void writeError(HttpServletResponse response, int status, ErrorCode code) throws IOException {
+        String message = code == ErrorCode.ACCESS_DENIED ? "Access denied" : GlobalExceptionHandler.authErrorMessage(code);
         response.setStatus(status);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
         response.getWriter().write(
-                "{\"status\":" + status + ",\"error\":\"" + error + "\",\"message\":\"" + message + "\"}");
+                "{\"status\":" + status + ",\"code\":\"" + code + "\",\"message\":\"" + message + "\"}");
     }
 }

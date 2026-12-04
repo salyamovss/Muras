@@ -1,9 +1,7 @@
 package com.library.muras.catalog.service.impl;
 
 import com.library.muras.catalog.dto.response.BulkSubmitResponse;
-import com.library.muras.catalog.exception.BadRequestException;
-import com.library.muras.catalog.exception.ConflictException;
-import com.library.muras.catalog.exception.NotFoundException;
+import com.library.muras.catalog.exception.ApiException;
 import com.library.muras.catalog.service.MaterialBulkService;
 import com.library.muras.catalog.service.MaterialService;
 import lombok.RequiredArgsConstructor;
@@ -30,8 +28,8 @@ public class MaterialBulkServiceImpl implements MaterialBulkService {
             try {
                 materialService.submitForReview(id);
                 submitted.add(id);
-            } catch (NotFoundException | ConflictException | BadRequestException e) {
-                failed.add(new BulkSubmitResponse.Failure(id, e.getMessage()));
+            } catch (ApiException e) {
+                failed.add(new BulkSubmitResponse.Failure(id, e.getCode(), e.getMessage(), e.getParams()));
             }
         }
         return new BulkSubmitResponse(submitted, failed);

@@ -63,7 +63,7 @@ class CategoryControllerTest {
         mvc.perform(post("/api/v1/categories").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"slug\":\"history\",\"names\":{\"ru\":\"История\"}}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.names").exists());
+                .andExpect(jsonPath("$.fields.names").exists());
         verifyNoInteractions(categoryService);
     }
 
@@ -73,7 +73,7 @@ class CategoryControllerTest {
         mvc.perform(post("/api/v1/categories").contentType(MediaType.APPLICATION_JSON)
                         .content(BODY.replace("traditional-knowledge", "Традиции")))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.slug").exists());
+                .andExpect(jsonPath("$.fields.slug").exists());
         verifyNoInteractions(categoryService);
     }
 

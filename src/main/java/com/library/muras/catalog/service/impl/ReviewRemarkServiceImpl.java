@@ -12,6 +12,7 @@ import com.library.muras.catalog.enums.ReviewDecision;
 import com.library.muras.catalog.enums.ReviewRequestType;
 import com.library.muras.catalog.exception.BadRequestException;
 import com.library.muras.catalog.exception.ConflictException;
+import com.library.muras.catalog.exception.ErrorCode;
 import com.library.muras.catalog.exception.NotFoundException;
 import com.library.muras.catalog.mapper.ReviewRequestMapper;
 import com.library.muras.catalog.repository.ReviewRemarkRepository;
@@ -63,7 +64,7 @@ public class ReviewRemarkServiceImpl implements ReviewRemarkService {
 
         if (ORIGINAL.equals(request.versionCode())
                 && OriginalLanguageService.isMain(material.getOriginalLanguageCode())) {
-            throw new BadRequestException("Material has no separate original version");
+            throw new BadRequestException(ErrorCode.NO_ORIGINAL_VERSION, "Material has no separate original version");
         }
 
         ReviewRemark remark = new ReviewRemark();
@@ -91,9 +92,9 @@ public class ReviewRemarkServiceImpl implements ReviewRemarkService {
     // замечания пишутся только пока материал на проверке; после решения они остаются в истории
     private ReviewRequest findPendingPublishRequest(Material material) {
         if (material.getMaterialStatus() != MaterialStatus.PENDING_REVIEW) {
-            throw new ConflictException("Remarks can be changed only while the material is under review");
+            throw new ConflictException(ErrorCode.REVIEW_NOT_ACTIVE, "Remarks can be changed only while the material is under review");
         }
         return reviewRequestRepository.findByMaterialIdAndDecision(material.getId(), ReviewDecision.PENDING)
-                .orElseThrow(() -> new ConflictException("No pending review request for this material"));
+                .orElseThrow(() -> new ConflictException(ErrorCode.REVIEW_NOT_ACTIVE, "No pending review request for this material"));
     }
 }

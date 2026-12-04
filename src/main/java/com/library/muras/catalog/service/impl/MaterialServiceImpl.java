@@ -22,6 +22,7 @@ import com.library.muras.catalog.enums.ReviewRequestType;
 import com.library.muras.catalog.event.MaterialReviewEvent;
 import com.library.muras.catalog.exception.BadRequestException;
 import com.library.muras.catalog.exception.ConflictException;
+import com.library.muras.catalog.exception.ErrorCode;
 import com.library.muras.catalog.exception.NotFoundException;
 import com.library.muras.catalog.mapper.MaterialMapper;
 import com.library.muras.catalog.mapper.MaterialTranslationMapper;
@@ -128,7 +129,7 @@ public class MaterialServiceImpl implements MaterialService {
         Material material = materialAccess.findVisible(materialId, currentUser);
         if (!materialAccess.isOwner(material, currentUser)
                 || !materialAccess.isOwnerEditableStatus(material.getMaterialStatus())) {
-            throw new ConflictException("Material cannot be deleted in status: " + material.getMaterialStatus());
+            throw new ConflictException(ErrorCode.MATERIAL_STATUS_CHANGED, "Material cannot be deleted in status: " + material.getMaterialStatus());
         }
         material.setEnabled(false);
         materialRepository.save(material);
@@ -143,7 +144,7 @@ public class MaterialServiceImpl implements MaterialService {
         Material material = materialAccess.findVisible(materialId, currentUser);
         if (!materialAccess.isOwner(material, currentUser)
                 || !materialAccess.isOwnerEditableStatus(material.getMaterialStatus())) {
-            throw new ConflictException("Material cannot be submitted in status: " + material.getMaterialStatus());
+            throw new ConflictException(ErrorCode.MATERIAL_STATUS_CHANGED, "Material cannot be submitted in status: " + material.getMaterialStatus());
         }
         validateReadyForReview(material);
 
@@ -184,7 +185,7 @@ public class MaterialServiceImpl implements MaterialService {
         String reason = request == null || isBlank(request.reason()) ? null : request.reason().trim();
         ReviewRequest pending = findPendingRequest(material);
         if (reason == null && reviewRemarkRepository.countByReviewRequestId(pending.getId()) == 0) {
-            throw new BadRequestException("Add a reason or remarks to the versions before returning the material");
+            throw new BadRequestException(ErrorCode.RETURN_REASON_REQUIRED, "Add a reason or remarks to the versions before returning the material");
         }
 
         decidePendingRequest(material, ReviewDecision.REJECTED, currentUser, reason);
@@ -306,7 +307,7 @@ public class MaterialServiceImpl implements MaterialService {
 
     private void requireStatus(Material material, MaterialStatus expected) {
         if (material.getMaterialStatus() != expected) {
-            throw new ConflictException(
+            throw new ConflictException(ErrorCode.MATERIAL_STATUS_CHANGED,
                     "Material must be in status " + expected + ", current: " + material.getMaterialStatus());
         }
     }
@@ -315,7 +316,7 @@ public class MaterialServiceImpl implements MaterialService {
 
     private void createPendingRequest(Material material, ReviewRequestType type, User user, String reason) {
         if (reviewRequestRepository.findByMaterialIdAndDecision(material.getId(), ReviewDecision.PENDING).isPresent()) {
-            throw new ConflictException("Material already has a pending review request");
+            throw new ConflictException(ErrorCode.REVIEW_ALREADY_PENDING, "Material already has a pending review request");
         }
         ReviewRequest request = new ReviewRequest();
         request.setMaterial(material);
@@ -341,7 +342,7 @@ public class MaterialServiceImpl implements MaterialService {
     private ReviewRequest findPendingRequest(Material material) {
         return reviewRequestRepository
                 .findByMaterialIdAndDecision(material.getId(), ReviewDecision.PENDING)
-                .orElseThrow(() -> new ConflictException("No pending review request for this material"));
+                .orElseThrow(() -> new ConflictException(ErrorCode.REVIEW_NOT_ACTIVE, "No pending review request for this material"));
     }
 
     // ---------- справочники и переводы ----------
@@ -368,7 +369,9 @@ public class MaterialServiceImpl implements MaterialService {
         Set<String> codes = new HashSet<>();
         for (MaterialTranslationInput input : inputs) {
             if (!codes.add(input.languageCode())) {
-                throw new BadRequestException("Duplicate translation language: " + input.languageCode());
+                throw new BadRequestException(ErrorCode.TRANSLATION_DUPLICATE,
+                        "Duplicate translation language: " + input.languageCode(),
+                        Map.of("language", input.languageCode()));
             }
         }
     }
@@ -429,7 +432,8 @@ public class MaterialServiceImpl implements MaterialService {
         return material.getTranslations().stream()
                 .filter(t -> t.getLanguage().getCode().equals(code))
                 .findFirst()
-                .orElseThrow(() -> new BadRequestException("Need translation for language: " + code));
+                .orElseThrow(() -> new BadRequestException(ErrorCode.TRANSLATION_MISSING,
+                        "Need translation for language: " + code, Map.of("language", code)));
     }
 
     // ---------- проверка полноты ----------
@@ -475,7 +479,8 @@ public class MaterialServiceImpl implements MaterialService {
         }
 
         if (!problems.isEmpty()) {
-            throw new BadRequestException("Fill in required fields: " + String.join(", ", problems));
+            throw new BadRequestException(ErrorCode.REQUIRED_FIELDS_MISSING,
+                    "Fill in required fields: " + String.join(", ", problems), Map.of("fields", problems));
         }
     }
 

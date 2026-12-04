@@ -5,6 +5,7 @@ import com.library.muras.auth.dal.enums.Role;
 import com.library.muras.catalog.entity.Material;
 import com.library.muras.catalog.enums.MaterialStatus;
 import com.library.muras.catalog.exception.ConflictException;
+import com.library.muras.catalog.exception.ErrorCode;
 import com.library.muras.catalog.exception.NotFoundException;
 import com.library.muras.catalog.repository.MaterialRepository;
 import lombok.RequiredArgsConstructor;
@@ -56,7 +57,7 @@ public class MaterialAccess {
         boolean bySuperAdmin = isSuperAdmin(user) && (status == MaterialStatus.PENDING_REVIEW
                 || status == MaterialStatus.PUBLISHED || status == MaterialStatus.ARCHIVED);
         if (!byOwner && !bySuperAdmin) {
-            throw new ConflictException("Material cannot be edited in status: " + status);
+            throw new ConflictException(ErrorCode.MATERIAL_STATUS_CHANGED, "Material cannot be edited in status: " + status);
         }
     }
 }

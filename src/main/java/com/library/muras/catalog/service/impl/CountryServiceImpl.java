@@ -6,6 +6,7 @@ import com.library.muras.catalog.dto.response.PublicCountryResponse;
 import com.library.muras.catalog.entity.Country;
 import com.library.muras.catalog.exception.BadRequestException;
 import com.library.muras.catalog.exception.ConflictException;
+import com.library.muras.catalog.exception.ErrorCode;
 import com.library.muras.catalog.exception.NotFoundException;
 import com.library.muras.catalog.repository.CountryRepository;
 import com.library.muras.catalog.repository.MaterialRepository;
@@ -45,7 +46,8 @@ public class CountryServiceImpl implements CountryService {
     @Override
     public CountryResponse create(CountrySaveRequest request) {
         if (countryRepository.existsByCode(request.code())) {
-            throw new ConflictException("Country already exists: " + request.code());
+            throw new ConflictException(ErrorCode.COUNTRY_EXISTS, "Country already exists: " + request.code(),
+                    Map.of("code", request.code()));
         }
         Country country = new Country();
         country.setCode(request.code());
@@ -59,7 +61,8 @@ public class CountryServiceImpl implements CountryService {
     public CountryResponse update(UUID id, CountrySaveRequest request) {
         Country country = find(id);
         if (countryRepository.existsByCodeAndIdNot(request.code(), id)) {
-            throw new ConflictException("Country already exists: " + request.code());
+            throw new ConflictException(ErrorCode.COUNTRY_EXISTS, "Country already exists: " + request.code(),
+                    Map.of("code", request.code()));
         }
         country.setCode(request.code());
         country.getNames().clear();
@@ -83,7 +86,7 @@ public class CountryServiceImpl implements CountryService {
     public CountryResponse makeDefault(UUID id) {
         Country country = find(id);
         if (!country.isVisible()) {
-            throw new BadRequestException("Hidden country cannot be the default one: " + country.getCode());
+            throw new BadRequestException(ErrorCode.HIDDEN_COUNTRY_DEFAULT, "Hidden country cannot be the default one: " + country.getCode());
         }
         if (!country.isDefaultCountry()) {
             countryRepository.clearDefault();
@@ -99,10 +102,12 @@ public class CountryServiceImpl implements CountryService {
     public void delete(UUID id) {
         Country country = find(id);
         if (country.isDefaultCountry()) {
-            throw new BadRequestException("Default country cannot be deleted, choose another default first");
+            throw new BadRequestException(ErrorCode.DEFAULT_COUNTRY_DELETE,
+                    "Default country cannot be deleted, choose another default first");
         }
         if (materialRepository.existsByCountry_Id(id)) {
-            throw new ConflictException("Country is in use: " + country.getCode());
+            throw new ConflictException(ErrorCode.COUNTRY_IN_USE, "Country is in use: " + country.getCode(),
+                    Map.of("code", country.getCode()));
         }
         countryRepository.delete(country);
     }
@@ -117,7 +122,8 @@ public class CountryServiceImpl implements CountryService {
 
     private void changeVisibility(Country country, boolean visible) {
         if (!visible && country.isDefaultCountry()) {
-            throw new BadRequestException("Default country cannot be hidden, choose another default first");
+            throw new BadRequestException(ErrorCode.DEFAULT_COUNTRY_HIDE,
+                    "Default country cannot be hidden, choose another default first");
         }
         country.setVisible(visible);
     }

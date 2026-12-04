@@ -3,6 +3,7 @@ package com.library.muras.catalog.service.impl;
 import com.library.muras.catalog.dto.response.CategoryResponse;
 import com.library.muras.catalog.entity.Category;
 import com.library.muras.catalog.exception.BadRequestException;
+import com.library.muras.catalog.exception.ErrorCode;
 import com.library.muras.catalog.exception.NotFoundException;
 import com.library.muras.catalog.repository.CategoryRepository;
 import com.library.muras.catalog.service.CategoryCoverService;
@@ -57,14 +58,15 @@ public class CategoryCoverServiceImpl implements CategoryCoverService {
     public CategoryResponse upload(UUID categoryId, MultipartFile file) {
         Category category = find(categoryId);
         if (file == null || file.isEmpty()) {
-            throw new BadRequestException("File is empty");
+            throw new BadRequestException(ErrorCode.FILE_EMPTY, "File is empty");
         }
         if (file.getSize() > MAX_BYTES) {
-            throw new BadRequestException("Cover image must be up to 5 MB");
+            throw new BadRequestException(ErrorCode.IMAGE_TOO_LARGE, "Cover image must be up to 5 MB", Map.of("maxMb", 5));
         }
         String extension = EXTENSIONS.get(detect(file));
         if (extension == null) {
-            throw new BadRequestException("Cover must be a PNG, JPG or WebP image");
+            throw new BadRequestException(ErrorCode.IMAGE_TYPE_UNSUPPORTED, "Cover must be a PNG, JPG or WebP image",
+                    Map.of("formats", "PNG, JPG, WebP"));
         }
 
         String key = "categories/" + category.getId() + "/cover-" + UUID.randomUUID() + "." + extension;

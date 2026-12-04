@@ -1,6 +1,7 @@
 package com.library.muras.notification.service;
 
 import com.library.muras.catalog.exception.BadRequestException;
+import com.library.muras.catalog.exception.ErrorCode;
 import com.library.muras.catalog.service.FileTypeDetector;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -13,6 +14,7 @@ import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 // почтовые серверы обычно не пропускают письма больше 25 МБ,
@@ -43,7 +45,8 @@ public class MessageAttachments {
         List<MultipartFile> present = files == null ? List.of()
                 : files.stream().filter(f -> f != null && !f.isEmpty()).toList();
         if (present.size() > MAX_FILES) {
-            throw new BadRequestException("No more than " + MAX_FILES + " files can be attached");
+            throw new BadRequestException(ErrorCode.ATTACHMENTS_TOO_MANY,
+                    "No more than " + MAX_FILES + " files can be attached", Map.of("max", MAX_FILES));
         }
 
         long total = 0;
@@ -51,11 +54,12 @@ public class MessageAttachments {
         for (MultipartFile file : present) {
             String name = fileName(file);
             if (file.getSize() > MAX_FILE_SIZE) {
-                throw new BadRequestException("File is larger than 10 MB: " + name);
+                throw new BadRequestException(ErrorCode.ATTACHMENT_TOO_LARGE, "File is larger than 10 MB: " + name,
+                        Map.of("name", name, "maxMb", 10));
             }
             total += file.getSize();
             if (total > MAX_TOTAL_SIZE) {
-                throw new BadRequestException("Attachments together must not exceed 15 MB");
+                throw new BadRequestException(ErrorCode.ATTACHMENTS_TOO_LARGE, "Attachments together must not exceed 15 MB");
             }
             attachments.add(toAttachment(file, name));
         }
@@ -65,12 +69,14 @@ public class MessageAttachments {
     private EmailAttachment toAttachment(MultipartFile file, String name) {
         String extension = StringUtils.getFilenameExtension(name);
         if (extension == null || !EXTENSIONS.contains(extension.toLowerCase(Locale.ROOT))) {
-            throw new BadRequestException("This file type cannot be attached: " + name);
+            throw new BadRequestException(ErrorCode.ATTACHMENT_TYPE_BLOCKED,
+                    "This file type cannot be attached: " + name, Map.of("name", name));
         }
         try (InputStream in = file.getInputStream()) {
             String type = fileTypeDetector.detect(in, name);
             if (BLOCKED_TYPES.contains(type)) {
-                throw new BadRequestException("This file type cannot be attached: " + name);
+                throw new BadRequestException(ErrorCode.ATTACHMENT_TYPE_BLOCKED,
+                    "This file type cannot be attached: " + name, Map.of("name", name));
             }
             return new EmailAttachment(name, type, file.getBytes());
         } catch (IOException e) {

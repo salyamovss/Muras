@@ -9,6 +9,7 @@ import com.library.muras.catalog.dto.response.PublicReferenceResponse;
 import com.library.muras.catalog.entity.OriginalLanguage;
 import com.library.muras.catalog.exception.BadRequestException;
 import com.library.muras.catalog.exception.ConflictException;
+import com.library.muras.catalog.exception.ErrorCode;
 import com.library.muras.catalog.exception.NotFoundException;
 import com.library.muras.catalog.repository.MaterialRepository;
 import com.library.muras.catalog.repository.OriginalLanguageRepository;
@@ -51,7 +52,8 @@ public class OriginalLanguageServiceImpl implements OriginalLanguageService {
     public OriginalLanguageResponse create(OriginalLanguageCreateRequest request) {
         String code = request.code();
         if (originalLanguageRepository.existsById(code)) {
-            throw new ConflictException("Original language already exists: " + code);
+            throw new ConflictException(ErrorCode.ORIGINAL_LANGUAGE_EXISTS, "Original language already exists: " + code,
+                    Map.of("code", code));
         }
         OriginalLanguage language = new OriginalLanguage(code, TextUtils.trimValues(request.names()));
         language.setVisible(request.visible() == null || request.visible());
@@ -82,11 +84,12 @@ public class OriginalLanguageServiceImpl implements OriginalLanguageService {
     @Override
     public void delete(String code) {
         if (OriginalLanguageService.isMain(code)) {
-            throw new BadRequestException("Main language cannot be deleted: " + code);
+            throw new BadRequestException(ErrorCode.MAIN_LANGUAGE_DELETE, "Main language cannot be deleted: " + code);
         }
         OriginalLanguage language = find(code);
         if (materialRepository.existsByOriginalLanguageCode(code)) {
-            throw new ConflictException("Original language is in use: " + code);
+            throw new ConflictException(ErrorCode.ORIGINAL_LANGUAGE_IN_USE, "Original language is in use: " + code,
+                    Map.of("code", code));
         }
         originalLanguageRepository.delete(language);
     }
@@ -94,7 +97,8 @@ public class OriginalLanguageServiceImpl implements OriginalLanguageService {
     @Override
     public void requestLanguage(OriginalLanguageRequest request) {
         if (request.code() != null && originalLanguageRepository.existsById(request.code())) {
-            throw new ConflictException("Original language already exists: " + request.code());
+            throw new ConflictException(ErrorCode.ORIGINAL_LANGUAGE_EXISTS,
+                    "Original language already exists: " + request.code(), Map.of("code", request.code()));
         }
         notificationService.notifyOriginalLanguageRequested(currentUserService.getCurrentUser(),
                 request.name().trim(), request.code(), blankToNull(request.comment()));

@@ -7,6 +7,7 @@ import com.library.muras.auth.dal.enums.Permission;
 import com.library.muras.auth.dal.repository.PermissionTemplateRepository;
 import com.library.muras.auth.service.PermissionTemplateService;
 import com.library.muras.catalog.exception.ConflictException;
+import com.library.muras.catalog.exception.ErrorCode;
 import com.library.muras.catalog.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -57,7 +58,7 @@ public class PermissionTemplateServiceImpl implements PermissionTemplateService 
         repository.findByNameIgnoreCase(name)
                 .filter(other -> !other.getId().equals(template.getId()))
                 .ifPresent(other -> {
-                    throw new ConflictException("Template with this name already exists");
+                    throw new ConflictException(ErrorCode.TEMPLATE_EXISTS, "Template with this name already exists");
                 });
         template.setName(name);
         String description = request.description() == null ? null : request.description().trim();

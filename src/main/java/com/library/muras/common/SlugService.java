@@ -1,6 +1,7 @@
 package com.library.muras.common;
 
 import com.library.muras.catalog.exception.BadRequestException;
+import com.library.muras.catalog.exception.ErrorCode;
 import com.library.muras.catalog.repository.MaterialRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -18,7 +19,7 @@ public class SlugService {
 
     public String generateUniqueSlug(String title) {
         if (title == null || title.isBlank()) {
-            throw new BadRequestException("English title is required to create a slug");
+            throw new BadRequestException(ErrorCode.ENGLISH_TITLE_REQUIRED, "English title is required to create a slug");
         }
 
         String baseSlug = title
@@ -28,7 +29,7 @@ public class SlugService {
                 .replaceAll("^-|-$", "");
 
         if (baseSlug.isBlank()) {
-            throw new BadRequestException("English title must contain latin letters or digits");
+            throw new BadRequestException(ErrorCode.ENGLISH_TITLE_NOT_LATIN, "English title must contain latin letters or digits");
         }
 
         if (baseSlug.length() > MAX_BASE_LENGTH) {

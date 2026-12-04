@@ -5,6 +5,7 @@ import com.library.muras.common.config.jwt.JwtService;
 import com.library.muras.common.security.CustomUserDetailsService;
 import com.library.muras.notification.dto.response.MessageResponse;
 import com.library.muras.catalog.exception.BadRequestException;
+import com.library.muras.catalog.exception.ErrorCode;
 import com.library.muras.notification.service.MessageAttachments;
 import com.library.muras.notification.service.MessageService;
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(MessageController.class)
@@ -68,9 +70,22 @@ class MessageControllerTest {
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
+    void recipientsWithoutEmailGetErrorCode() throws Exception {
+        when(messageService.send(any())).thenThrow(
+                new BadRequestException(ErrorCode.RECIPIENTS_WITHOUT_EMAIL, "None of the recipients has an email"));
+
+        mvc.perform(post("/api/v1/messages").contentType(MediaType.APPLICATION_JSON).content(BODY))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("RECIPIENTS_WITHOUT_EMAIL"))
+                .andExpect(jsonPath("$.message").value("None of the recipients has an email"));
+    }
+
+    @Test
     void anonymousCannotSend() throws Exception {
         mvc.perform(post("/api/v1/messages").contentType(MediaType.APPLICATION_JSON).content(BODY))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
         verifyNoInteractions(messageService);
     }
 
