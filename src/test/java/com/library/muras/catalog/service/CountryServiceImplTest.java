@@ -9,6 +9,7 @@ import com.library.muras.catalog.repository.CountryRepository;
 import com.library.muras.catalog.repository.MaterialRepository;
 import com.library.muras.catalog.repository.UsageCount;
 import com.library.muras.catalog.service.impl.CountryServiceImpl;
+import com.library.muras.catalog.service.impl.CoverImages;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -36,11 +37,13 @@ class CountryServiceImplTest {
     CountryRepository countryRepository;
     @Mock
     MaterialRepository materialRepository;
+    @Mock
+    CoverImages coverImages;
     @InjectMocks
     CountryServiceImpl service;
 
     private static Country country(String code, boolean visible, boolean isDefault) {
-        return new Country(UUID.randomUUID(), code, new HashMap<>(AFGHANISTAN), visible, isDefault);
+        return new Country(UUID.randomUUID(), code, new HashMap<>(AFGHANISTAN), null, null, visible, isDefault);
     }
 
     @Test
@@ -146,11 +149,13 @@ class CountryServiceImplTest {
     @Test
     void unusedCountryIsDeleted() {
         Country afg = country("AFG", true, false);
+        afg.setCoverKey("countries/afg/cover.jpg");
         when(countryRepository.findById(afg.getId())).thenReturn(Optional.of(afg));
         when(materialRepository.existsByCountry_Id(afg.getId())).thenReturn(false);
 
         service.delete(afg.getId());
 
         verify(countryRepository).delete(afg);
+        verify(coverImages).cleanUp(null, "countries/afg/cover.jpg");
     }
 }

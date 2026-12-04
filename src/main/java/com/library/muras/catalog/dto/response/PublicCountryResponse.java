@@ -7,6 +7,7 @@ public record PublicCountryResponse(
         UUID id,
         String code,
         Map<String, String> names,
-        boolean defaultCountry
+        boolean defaultCountry,
+        Long coverVersion
 ) {
 }

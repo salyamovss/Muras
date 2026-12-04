@@ -5,7 +5,9 @@ import com.library.muras.catalog.dto.response.PublicCountryResponse;
 import com.library.muras.catalog.dto.response.PublicReferenceResponse;
 import com.library.muras.catalog.service.CategoryCoverService;
 import com.library.muras.catalog.service.CategoryService;
+import com.library.muras.catalog.service.CountryCoverService;
 import com.library.muras.catalog.service.CountryService;
+import com.library.muras.catalog.service.CoverImage;
 import com.library.muras.catalog.service.MaterialTypeService;
 import com.library.muras.catalog.service.OriginalLanguageService;
 import com.library.muras.common.config.SecurityConfig;
@@ -24,6 +26,7 @@ import java.util.UUID;
 
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -33,6 +36,7 @@ class PublicReferenceControllerTest {
 
     @Autowired MockMvc mvc;
     @MockitoBean CountryService countryService;
+    @MockitoBean CountryCoverService countryCoverService;
     @MockitoBean CategoryService categoryService;
     @MockitoBean CategoryCoverService categoryCoverService;
     @MockitoBean OriginalLanguageService originalLanguageService;
@@ -43,7 +47,7 @@ class PublicReferenceControllerTest {
     @Test
     void anonymousGetsVisibleReferences() throws Exception {
         when(countryService.getVisible()).thenReturn(List.of(
-                new PublicCountryResponse(UUID.randomUUID(), "KGZ", Map.of("ky", "Кыргызстан"), true)));
+                new PublicCountryResponse(UUID.randomUUID(), "KGZ", Map.of("ky", "Кыргызстан"), true, null)));
         when(categoryService.getVisible()).thenReturn(List.of(
                 new PublicCategoryResponse(UUID.randomUUID(), "history", Map.of("ru", "История"), Map.of(), null)));
         when(originalLanguageService.getVisible()).thenReturn(List.of(
@@ -65,5 +69,16 @@ class PublicReferenceControllerTest {
         mvc.perform(get("/api/v1/public/material-types"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].code").value("PDF"));
+    }
+
+    @Test
+    void anonymousGetsCountryPhoto() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(countryCoverService.get(id)).thenReturn(new CoverImage(new byte[]{1, 2, 3}, "image/jpeg"));
+
+        mvc.perform(get("/api/v1/public/countries/{id}/cover", id))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "image/jpeg"))
+                .andExpect(header().string("Cache-Control", "max-age=2592000, public"));
     }
 }

@@ -99,3 +99,5 @@ databaseChangeLog:
       file: db/changelog/changes/048-loose-search.yaml
   - include:
       file: db/changelog/changes/049-search-longer-query-word.yaml
+  - include:
+      file: db/changelog/changes/050-country-cover.yaml

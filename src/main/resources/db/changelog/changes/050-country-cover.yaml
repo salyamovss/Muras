@@ -1,0 +1,11 @@
+databaseChangeLog:
+  # Фото страны для главной, списка стран и страницы страны
+  - changeSet:
+      id: 050-1-country-cover
+      author: Symbat
+      changes:
+        - addColumn:
+            tableName: countries
+            columns:
+              - column: {name: cover_key, type: varchar(300)}
+              - column: {name: cover_updated_at, type: timestamp with time zone}

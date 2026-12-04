@@ -7,6 +7,7 @@ public record CountryResponse(
         UUID id,
         String code,
         Map<String, String> names,
+        Long coverVersion,
         boolean visible,
         boolean defaultCountry,
         long materialsCount
