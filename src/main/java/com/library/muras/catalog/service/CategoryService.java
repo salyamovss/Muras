@@ -13,6 +13,7 @@ public interface CategoryService {
     CategoryResponse create(CategorySaveRequest request);
     CategoryResponse update(UUID id, CategorySaveRequest request);
     CategoryResponse setVisible(UUID id, boolean visible);
-    void delete(UUID id);
+    // withMaterials: удалить и все материалы этой записи навсегда (для тестовых данных)
+    void delete(UUID id, boolean withMaterials);
     List<PublicCategoryResponse> getVisible();
 }

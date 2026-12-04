@@ -10,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -62,8 +64,18 @@ public class CategoryController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable("id") UUID id) {
-        categoryService.delete(id);
+    public ResponseEntity<Void> delete(@PathVariable("id") UUID id,
+                                       @RequestParam(defaultValue = "false") boolean withMaterials,
+                                       Authentication authentication) {
+        if (withMaterials && !isSuperadmin(authentication)) {
+            throw new AccessDeniedException("Only superadmin can delete materials together with the entry");
+        }
+        categoryService.delete(id, withMaterials);
         return ResponseEntity.noContent().build();
+    }
+
+    private static boolean isSuperadmin(Authentication authentication) {
+        return authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_SUPERADMIN".equals(authority.getAuthority()));
     }
 }

@@ -23,6 +23,17 @@ public interface MaterialRepository extends JpaRepository<Material, UUID>, JpaSp
 
     boolean existsByCountry_Id(UUID countryId);
 
+    boolean existsByCountry_IdAndEnabledTrue(UUID countryId);
+
+    boolean existsByCategories_IdAndEnabledTrue(UUID categoryId);
+
+    // все материалы записи справочника, включая удалённые в корзину
+    @Query("select m.id from Material m where m.country.id = :countryId")
+    List<UUID> findIdsByCountryId(@Param("countryId") UUID countryId);
+
+    @Query("select m.id from Material m join m.categories c where c.id = :categoryId")
+    List<UUID> findIdsByCategoryId(@Param("categoryId") UUID categoryId);
+
     // счётчики для справочников, удалённые материалы не считаем
     @Query("select m.country.id as id, count(m) as total from Material m " +
             "where m.enabled = true and m.country is not null group by m.country.id")

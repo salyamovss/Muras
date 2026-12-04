@@ -10,6 +10,7 @@ import com.library.muras.catalog.repository.MaterialRepository;
 import com.library.muras.catalog.service.impl.CategoryServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import com.library.muras.catalog.service.MaterialPurgeService;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -35,6 +36,8 @@ class CategoryServiceImplTest {
     CategoryRepository categoryRepository;
     @Mock
     MaterialRepository materialRepository;
+    @Mock
+    MaterialPurgeService purgeService;
     @InjectMocks
     CategoryServiceImpl service;
 
@@ -83,10 +86,24 @@ class CategoryServiceImplTest {
     void usedCategoryCannotBeDeleted() {
         Category category = category("history", true);
         when(categoryRepository.findById(category.getId())).thenReturn(Optional.of(category));
-        when(materialRepository.existsByCategories_Id(category.getId())).thenReturn(true);
+        when(materialRepository.existsByCategories_IdAndEnabledTrue(category.getId())).thenReturn(true);
 
-        assertThatThrownBy(() -> service.delete(category.getId())).isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> service.delete(category.getId(), false)).isInstanceOf(ConflictException.class);
         verify(categoryRepository, never()).delete(any());
+        verifyNoInteractions(purgeService);
+    }
+
+    @Test
+    void categoryIsDeletedWithItsMaterials() {
+        Category category = category("test", true);
+        UUID material = UUID.randomUUID();
+        when(categoryRepository.findById(category.getId())).thenReturn(Optional.of(category));
+        when(materialRepository.findIdsByCategoryId(category.getId())).thenReturn(List.of(material));
+
+        service.delete(category.getId(), true);
+
+        verify(purgeService).purge(List.of(material));
+        verify(categoryRepository).delete(category);
     }
 
     @Test

@@ -14,6 +14,7 @@ public interface CountryService {
     CountryResponse update(UUID id, CountrySaveRequest request);
     CountryResponse setVisible(UUID id, boolean visible);
     CountryResponse makeDefault(UUID id);
-    void delete(UUID id);
+    // withMaterials: удалить и все материалы этой записи навсегда (для тестовых данных)
+    void delete(UUID id, boolean withMaterials);
     List<PublicCountryResponse> getVisible();
 }

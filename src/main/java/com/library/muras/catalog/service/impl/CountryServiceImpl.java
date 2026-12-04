@@ -11,6 +11,7 @@ import com.library.muras.catalog.exception.NotFoundException;
 import com.library.muras.catalog.repository.CountryRepository;
 import com.library.muras.catalog.repository.MaterialRepository;
 import com.library.muras.catalog.repository.UsageCount;
+import com.library.muras.catalog.service.MaterialPurgeService;
 import com.library.muras.catalog.service.CountryService;
 import com.library.muras.common.TextUtils;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +27,7 @@ import java.util.UUID;
 public class CountryServiceImpl implements CountryService {
     private final CountryRepository countryRepository;
     private final MaterialRepository materialRepository;
+    private final MaterialPurgeService purgeService;
     private final CoverImages coverImages;
 
     @Transactional(readOnly = true)
@@ -100,16 +102,18 @@ public class CountryServiceImpl implements CountryService {
 
     @Transactional
     @Override
-    public void delete(UUID id) {
+    public void delete(UUID id, boolean withMaterials) {
         Country country = find(id);
         if (country.isDefaultCountry()) {
             throw new BadRequestException(ErrorCode.DEFAULT_COUNTRY_DELETE,
                     "Default country cannot be deleted, choose another default first");
         }
-        if (materialRepository.existsByCountry_Id(id)) {
+        if (!withMaterials && materialRepository.existsByCountry_IdAndEnabledTrue(id)) {
             throw new ConflictException(ErrorCode.COUNTRY_IN_USE, "Country is in use: " + country.getCode(),
                     Map.of("code", country.getCode()));
         }
+        // удалённые в корзину материалы держат ссылку на страну, их убираем вместе с ней
+        purgeService.purge(materialRepository.findIdsByCountryId(id));
         countryRepository.delete(country);
         coverImages.cleanUp(null, country.getCoverKey());
     }

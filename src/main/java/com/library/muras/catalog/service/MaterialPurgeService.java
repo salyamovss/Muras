@@ -38,6 +38,11 @@ public class MaterialPurgeService {
     }
 
     @Transactional
+    public PurgeResponse purge(List<UUID> materialIds) {
+        return purgeAll(materialIds);
+    }
+
+    @Transactional
     public PurgeResponse purgeDeleted() {
         return purgeAll(jdbc.queryForList("SELECT id FROM materials WHERE enabled = false", UUID.class));
     }

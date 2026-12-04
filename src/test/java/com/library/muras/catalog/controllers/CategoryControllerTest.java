@@ -143,7 +143,24 @@ class CategoryControllerTest {
         mvc.perform(put("/api/v1/categories/" + id).contentType(MediaType.APPLICATION_JSON).content(BODY))
                 .andExpect(status().isOk());
         mvc.perform(delete("/api/v1/categories/" + id)).andExpect(status().isNoContent());
-        verify(categoryService).delete(id);
+        verify(categoryService).delete(id, false);
+    }
+
+    @Test
+    @WithMockUser(authorities = {"ROLE_ADMIN", "DICTIONARY_MANAGE"})
+    void onlySuperadminDeletesWithMaterials() throws Exception {
+        mvc.perform(delete("/api/v1/categories/{id}", UUID.randomUUID()).param("withMaterials", "true"))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(categoryService);
+    }
+
+    @Test
+    @WithMockUser(authorities = {"ROLE_SUPERADMIN", "DICTIONARY_MANAGE"})
+    void superadminDeletesWithMaterials() throws Exception {
+        UUID id = UUID.randomUUID();
+        mvc.perform(delete("/api/v1/categories/{id}", id).param("withMaterials", "true"))
+                .andExpect(status().isNoContent());
+        verify(categoryService).delete(id, true);
     }
 
     @Test

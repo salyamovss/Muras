@@ -10,6 +10,7 @@ import com.library.muras.catalog.exception.NotFoundException;
 import com.library.muras.catalog.repository.CategoryRepository;
 import com.library.muras.catalog.repository.MaterialRepository;
 import com.library.muras.catalog.repository.UsageCount;
+import com.library.muras.catalog.service.MaterialPurgeService;
 import com.library.muras.catalog.service.CategoryService;
 import com.library.muras.catalog.service.OriginalLanguageService;
 import com.library.muras.common.TextUtils;
@@ -27,6 +28,7 @@ import java.util.UUID;
 public class CategoryServiceImpl implements CategoryService {
     private final CategoryRepository categoryRepository;
     private final MaterialRepository materialRepository;
+    private final MaterialPurgeService purgeService;
 
     @Transactional(readOnly = true)
     @Override
@@ -85,11 +87,12 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Transactional
     @Override
-    public void delete(UUID id) {
+    public void delete(UUID id, boolean withMaterials) {
         Category category = find(id);
-        if (materialRepository.existsByCategories_Id(id)) {
+        if (!withMaterials && materialRepository.existsByCategories_IdAndEnabledTrue(id)) {
             throw new ConflictException(ErrorCode.CATEGORY_IN_USE, "Category is in use: " + category.getSlug());
         }
+        purgeService.purge(materialRepository.findIdsByCategoryId(id));
         categoryRepository.delete(category);
     }
 

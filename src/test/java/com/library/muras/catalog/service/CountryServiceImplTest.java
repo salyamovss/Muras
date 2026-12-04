@@ -8,6 +8,7 @@ import com.library.muras.catalog.exception.ConflictException;
 import com.library.muras.catalog.repository.CountryRepository;
 import com.library.muras.catalog.repository.MaterialRepository;
 import com.library.muras.catalog.repository.UsageCount;
+import com.library.muras.catalog.service.MaterialPurgeService;
 import com.library.muras.catalog.service.impl.CountryServiceImpl;
 import com.library.muras.catalog.service.impl.CoverImages;
 import org.junit.jupiter.api.Test;
@@ -39,6 +40,8 @@ class CountryServiceImplTest {
     MaterialRepository materialRepository;
     @Mock
     CoverImages coverImages;
+    @Mock
+    MaterialPurgeService purgeService;
     @InjectMocks
     CountryServiceImpl service;
 
@@ -132,7 +135,7 @@ class CountryServiceImplTest {
         Country kgz = country("KGZ", true, true);
         when(countryRepository.findById(kgz.getId())).thenReturn(Optional.of(kgz));
 
-        assertThatThrownBy(() -> service.delete(kgz.getId())).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> service.delete(kgz.getId(), true)).isInstanceOf(BadRequestException.class);
         verify(countryRepository, never()).delete(any());
     }
 
@@ -140,9 +143,9 @@ class CountryServiceImplTest {
     void usedCountryCannotBeDeleted() {
         Country kaz = country("KAZ", true, false);
         when(countryRepository.findById(kaz.getId())).thenReturn(Optional.of(kaz));
-        when(materialRepository.existsByCountry_Id(kaz.getId())).thenReturn(true);
+        when(materialRepository.existsByCountry_IdAndEnabledTrue(kaz.getId())).thenReturn(true);
 
-        assertThatThrownBy(() -> service.delete(kaz.getId())).isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> service.delete(kaz.getId(), false)).isInstanceOf(ConflictException.class);
         verify(countryRepository, never()).delete(any());
     }
 
@@ -151,10 +154,13 @@ class CountryServiceImplTest {
         Country afg = country("AFG", true, false);
         afg.setCoverKey("countries/afg/cover.jpg");
         when(countryRepository.findById(afg.getId())).thenReturn(Optional.of(afg));
-        when(materialRepository.existsByCountry_Id(afg.getId())).thenReturn(false);
+        UUID deletedMaterial = UUID.randomUUID();
+        when(materialRepository.existsByCountry_IdAndEnabledTrue(afg.getId())).thenReturn(false);
+        when(materialRepository.findIdsByCountryId(afg.getId())).thenReturn(List.of(deletedMaterial));
 
-        service.delete(afg.getId());
+        service.delete(afg.getId(), false);
 
+        verify(purgeService).purge(List.of(deletedMaterial));
         verify(countryRepository).delete(afg);
         verify(coverImages).cleanUp(null, "countries/afg/cover.jpg");
     }
