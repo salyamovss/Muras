@@ -1,8 +1,10 @@
 package com.library.muras.auth.service.impl;
 
+import com.library.muras.auth.dal.dto.request.ChangePasswordRequest;
 import com.library.muras.auth.dal.dto.request.RegisterRequest;
 import com.library.muras.auth.dal.dto.request.UpdateAccessRequest;
 import com.library.muras.auth.dal.dto.request.UpdateProfileRequest;
+import com.library.muras.auth.dal.dto.response.RefreshResponse;
 import com.library.muras.auth.dal.dto.response.UserResponse;
 import com.library.muras.auth.dal.entity.User;
 import com.library.muras.auth.dal.enums.Permission;
@@ -13,6 +15,7 @@ import com.library.muras.auth.service.UserService;
 import com.library.muras.catalog.exception.BadRequestException;
 import com.library.muras.catalog.exception.ErrorCode;
 import com.library.muras.catalog.exception.NotFoundException;
+import com.library.muras.common.security.UserDetailsImpl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
@@ -87,6 +90,30 @@ public class UserServiceImpl implements UserService {
     @Transactional(readOnly = true)
     public UserResponse getCurrent() {
         return toResponse(currentUserService.getCurrentUser());
+    }
+
+    @Override
+    @Transactional
+    public UserResponse updateOwnProfile(UpdateProfileRequest request) {
+        User user = findUser(currentUserService.getCurrentUser().getId());
+        String email = normalizeEmail(request.email());
+        checkEmailFree(email, user.getId());
+        user.setFullName(request.fullName().trim());
+        user.setEmail(email);
+        return toResponse(user);
+    }
+
+    // после смены пароля закрываем все сессии и выдаём новые токены текущей
+    @Override
+    @Transactional
+    public RefreshResponse changeOwnPassword(ChangePasswordRequest request) {
+        User user = findUser(currentUserService.getCurrentUser().getId());
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
+            throw new BadRequestException(ErrorCode.WRONG_PASSWORD, "Current password is wrong");
+        }
+        user.setPassword(passwordEncoder.encode(request.newPassword()));
+        refreshTokenService.revokeAllForUser(user.getId());
+        return refreshTokenService.issue(new UserDetailsImpl(user));
     }
 
     @Override

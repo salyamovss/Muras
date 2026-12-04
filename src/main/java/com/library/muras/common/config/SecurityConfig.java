@@ -72,7 +72,7 @@ public class SecurityConfig {
                                 .hasAuthority(Permission.USER_MANAGE.name())
                         .requestMatchers("/api/v1/permission-templates/**")
                                 .access(superadminWith(Permission.USER_MANAGE))
-                        .requestMatchers(HttpMethod.GET, "/auth/me").authenticated()
+                        .requestMatchers("/auth/me", "/auth/me/**").authenticated()
 
                         .requestMatchers(HttpMethod.POST, "/api/v1/original-languages/requests").hasRole("ADMIN")
                         // справочники: читают админы и суперадмин, меняет тот, у кого есть право на справочники.
