@@ -1,6 +1,7 @@
 package com.library.muras.catalog.controllers;
 
 import com.library.muras.catalog.dto.response.CountryResponse;
+import com.library.muras.catalog.service.CountryCoverService;
 import com.library.muras.catalog.service.CountryService;
 import com.library.muras.common.config.SecurityConfig;
 import com.library.muras.common.config.jwt.JwtService;
@@ -10,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -19,6 +21,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -34,11 +37,12 @@ class CountryControllerTest {
 
     @Autowired MockMvc mvc;
     @MockitoBean CountryService countryService;
+    @MockitoBean CountryCoverService countryCoverService;
     @MockitoBean JwtService jwtService;
     @MockitoBean CustomUserDetailsService customUserDetailsService;
 
     private static CountryResponse kyrgyzstan(UUID id) {
-        return new CountryResponse(id, "KGZ", Map.of("en", "Kyrgyzstan"), true, true, 12);
+        return new CountryResponse(id, "KGZ", Map.of("en", "Kyrgyzstan"), 1L, true, true, 12);
     }
 
     @Test
@@ -96,6 +100,29 @@ class CountryControllerTest {
                 .andExpect(status().isForbidden());
         mvc.perform(delete("/api/v1/countries/" + id)).andExpect(status().isForbidden());
         verifyNoInteractions(countryService);
+    }
+
+    @Test
+    @WithMockUser(authorities = {"ROLE_SUPERADMIN", "DICTIONARY_MANAGE"})
+    void superadminUploadsPhoto() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(countryCoverService.upload(eq(id), any())).thenReturn(kyrgyzstan(id));
+        MockMultipartFile file = new MockMultipartFile("file", "kyrgyzstan.jpg", "image/jpeg", new byte[]{1, 2, 3});
+
+        mvc.perform(multipart("/api/v1/countries/{id}/cover", id).file(file).with(r -> {
+                    r.setMethod("PUT");
+                    return r;
+                }))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.coverVersion").value(1));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void adminCannotChangePhoto() throws Exception {
+        mvc.perform(delete("/api/v1/countries/{id}/cover", UUID.randomUUID()))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(countryCoverService);
     }
 
     @Test
