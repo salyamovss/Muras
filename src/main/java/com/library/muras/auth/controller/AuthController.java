@@ -1,9 +1,11 @@
 package com.library.muras.auth.controller;
 
 import com.library.muras.common.config.jwt.JwtService;
+import com.library.muras.auth.dal.dto.request.ChangePasswordRequest;
 import com.library.muras.auth.dal.dto.request.LoginRequest;
 import com.library.muras.auth.dal.dto.request.RefreshRequest;
 import com.library.muras.auth.dal.dto.request.RegisterRequest;
+import com.library.muras.auth.dal.dto.request.UpdateProfileRequest;
 import com.library.muras.auth.dal.dto.response.RefreshResponse;
 import com.library.muras.auth.dal.dto.response.UserResponse;
 import com.library.muras.common.security.UserDetailsImpl;
@@ -19,6 +21,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -73,5 +76,15 @@ public class AuthController {
     @GetMapping("/me")
     public UserResponse me() {
         return userService.getCurrent();
+    }
+
+    @PatchMapping("/me")
+    public UserResponse updateMe(@Valid @RequestBody UpdateProfileRequest request) {
+        return userService.updateOwnProfile(request);
+    }
+
+    @PostMapping("/me/password")
+    public RefreshResponse changePassword(@Valid @RequestBody ChangePasswordRequest request) {
+        return userService.changeOwnPassword(request);
     }
 }

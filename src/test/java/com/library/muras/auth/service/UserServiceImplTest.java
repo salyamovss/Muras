@@ -1,5 +1,6 @@
 package com.library.muras.auth.service;
 
+import com.library.muras.auth.dal.dto.request.ChangePasswordRequest;
 import com.library.muras.auth.dal.dto.request.RegisterRequest;
 import com.library.muras.auth.dal.dto.request.UpdateAccessRequest;
 import com.library.muras.auth.dal.dto.request.UpdateProfileRequest;
@@ -211,5 +212,39 @@ class UserServiceImplTest {
 
         assertThat(response.permissions())
                 .containsExactlyInAnyOrder(Permission.MATERIAL_EDIT, Permission.RECOMMENDATION_MANAGE);
+    }
+
+    @Test
+    void wrongCurrentPasswordIsRejected() {
+        superAdmin.setPassword("old-hash");
+        when(userRepository.findById(superAdmin.getId())).thenReturn(Optional.of(superAdmin));
+        when(passwordEncoder.matches("wrong", "old-hash")).thenReturn(false);
+
+        assertThatThrownBy(() -> service.changeOwnPassword(new ChangePasswordRequest("wrong", "newpassword")))
+                .isInstanceOf(BadRequestException.class);
+        verify(refreshTokenService, never()).revokeAllForUser(any());
+    }
+
+    @Test
+    void passwordChangeClosesOtherSessions() {
+        superAdmin.setPassword("old-hash");
+        when(userRepository.findById(superAdmin.getId())).thenReturn(Optional.of(superAdmin));
+        when(passwordEncoder.matches("current", "old-hash")).thenReturn(true);
+
+        service.changeOwnPassword(new ChangePasswordRequest("current", "newpassword"));
+
+        assertThat(superAdmin.getPassword()).isEqualTo("hash");
+        verify(refreshTokenService).revokeAllForUser(superAdmin.getId());
+        verify(refreshTokenService).issue(any());
+    }
+
+    @Test
+    void ownProfileUpdatesNameAndEmail() {
+        when(userRepository.findById(superAdmin.getId())).thenReturn(Optional.of(superAdmin));
+
+        UserResponse response = service.updateOwnProfile(new UpdateProfileRequest(" Айгине ", "New@Muras.kg"));
+
+        assertThat(response.fullName()).isEqualTo("Айгине");
+        assertThat(response.email()).isEqualTo("new@muras.kg");
     }
 }

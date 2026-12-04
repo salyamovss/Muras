@@ -82,6 +82,11 @@ public class RefreshTokenService {
             throw new InvalidRefreshTokenException("Invalid refresh token");
         }
 
+        return issue(userDetails);
+    }
+
+    @Transactional
+    public RefreshResponse issue(UserDetailsImpl userDetails) {
         Authentication authentication = new UsernamePasswordAuthenticationToken(
                 userDetails, null, userDetails.getAuthorities());
         String newRefresh = createRefreshToken(userDetails.getId());
