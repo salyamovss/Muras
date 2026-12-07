@@ -89,17 +89,43 @@ class OriginalLanguageServiceImplTest {
         when(originalLanguageRepository.findById("kk")).thenReturn(Optional.of(language));
         when(originalLanguageRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        OriginalLanguageResponse updated = service.update("kk", new OriginalLanguageUpdateRequest(KAZAKH, null));
+        OriginalLanguageResponse updated = service.update("kk", new OriginalLanguageUpdateRequest(KAZAKH, null, null));
 
         assertThat(updated.names()).isEqualTo(KAZAKH);
         assertThat(updated.visible()).isFalse();
     }
 
     @Test
+    void wrongCodeIsChangedAndMaterialsMoveToTheNewOne() {
+        OriginalLanguage wrong = new OriginalLanguage("kz", KAZAKH);
+        when(originalLanguageRepository.findById("kz")).thenReturn(Optional.of(wrong));
+        when(originalLanguageRepository.existsById("kk")).thenReturn(false);
+        when(originalLanguageRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        OriginalLanguageResponse updated = service.update("kz", new OriginalLanguageUpdateRequest(KAZAKH, null, "kk"));
+
+        assertThat(updated.code()).isEqualTo("kk");
+        assertThat(updated.names()).isEqualTo(KAZAKH);
+        var order = inOrder(originalLanguageRepository, materialRepository);
+        order.verify(originalLanguageRepository).saveAndFlush(any());
+        order.verify(materialRepository).changeOriginalLanguageCode("kz", "kk");
+        order.verify(originalLanguageRepository).delete(wrong);
+    }
+
+    @Test
+    void codeCannotBecomeAMainLanguage() {
+        when(originalLanguageRepository.findById("kz")).thenReturn(Optional.of(new OriginalLanguage("kz", KAZAKH)));
+
+        assertThatThrownBy(() -> service.update("kz", new OriginalLanguageUpdateRequest(KAZAKH, null, "ru")))
+                .isInstanceOf(BadRequestException.class);
+        verify(materialRepository, never()).changeOriginalLanguageCode(any(), any());
+    }
+
+    @Test
     void updateUnknownIsNotFound() {
         when(originalLanguageRepository.findById("xx")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.update("xx", new OriginalLanguageUpdateRequest(KAZAKH, null)))
+        assertThatThrownBy(() -> service.update("xx", new OriginalLanguageUpdateRequest(KAZAKH, null, null)))
                 .isInstanceOf(NotFoundException.class);
     }
 

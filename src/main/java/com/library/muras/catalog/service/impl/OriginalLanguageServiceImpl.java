@@ -64,12 +64,34 @@ public class OriginalLanguageServiceImpl implements OriginalLanguageService {
     @Override
     public OriginalLanguageResponse update(String code, OriginalLanguageUpdateRequest request) {
         OriginalLanguage language = find(code);
+        if (request.code() != null && !request.code().equals(code)) {
+            language = changeCode(language, request.code());
+        }
         language.getNames().clear();
         language.getNames().putAll(TextUtils.trimValues(request.names()));
         if (request.visible() != null) {
             language.setVisible(request.visible());
         }
         return toResponse(originalLanguageRepository.save(language));
+    }
+
+    // код - первичный ключ: заводим язык с новым кодом, переносим материалы и удаляем старый
+    private OriginalLanguage changeCode(OriginalLanguage old, String code) {
+        if (OriginalLanguageService.isMain(old.getCode()) || OriginalLanguageService.isMain(code)) {
+            throw new BadRequestException(ErrorCode.MAIN_LANGUAGE_CHANGE,
+                    "Code of a main language cannot be changed: " + old.getCode());
+        }
+        if (originalLanguageRepository.existsById(code)) {
+            throw new ConflictException(ErrorCode.ORIGINAL_LANGUAGE_EXISTS, "Original language already exists: " + code,
+                    Map.of("code", code));
+        }
+        OriginalLanguage renamed = new OriginalLanguage(code, Map.copyOf(old.getNames()));
+        renamed.setVisible(old.isVisible());
+        originalLanguageRepository.saveAndFlush(renamed);
+        materialRepository.changeOriginalLanguageCode(old.getCode(), code);
+        originalLanguageRepository.delete(old);
+        originalLanguageRepository.flush();
+        return renamed;
     }
 
     @Transactional
