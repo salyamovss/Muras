@@ -86,6 +86,7 @@ public class MaterialServiceImpl implements MaterialService {
     public MaterialResponse createMaterial(MaterialSaveRequest request) {
         User currentUser = currentUserService.getCurrentUser();
         checkOriginalLanguageExists(request.originalLanguageCode());
+        checkHasTitle(request);
         checkNoDuplicateLanguages(request.translations());
 
         Material material = materialMapper.toEntity(request);
@@ -106,6 +107,7 @@ public class MaterialServiceImpl implements MaterialService {
         Material material = materialAccess.findVisible(materialId, currentUser);
         materialAccess.requireEditable(material, currentUser);
         checkOriginalLanguageExists(request.originalLanguageCode());
+        checkHasTitle(request);
         checkNoDuplicateLanguages(request.translations());
 
         materialMapper.updateMaterial(request, material);
@@ -367,6 +369,16 @@ public class MaterialServiceImpl implements MaterialService {
             material.setOriginalPlaceOfOrigin(null);
             material.setOriginalSource(null);
             material.setOriginalRightsHolder(null);
+        }
+    }
+
+    // название нужно хотя бы на одном языке: в языковой версии или в оригинале
+    private void checkHasTitle(MaterialSaveRequest request) {
+        boolean original = !OriginalLanguageService.isMain(request.originalLanguageCode())
+                && !isBlank(request.originalTitle());
+        if (request.translations().isEmpty() && !original) {
+            throw new BadRequestException(ErrorCode.REQUIRED_FIELDS_MISSING, "Fill in required fields: title",
+                    Map.of("fields", List.of("title")));
         }
     }
 
