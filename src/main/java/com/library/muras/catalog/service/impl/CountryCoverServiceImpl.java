@@ -2,6 +2,7 @@ package com.library.muras.catalog.service.impl;
 
 import com.library.muras.catalog.dto.response.CountryResponse;
 import com.library.muras.catalog.entity.Country;
+import com.library.muras.catalog.exception.ErrorCode;
 import com.library.muras.catalog.exception.NotFoundException;
 import com.library.muras.catalog.repository.CountryRepository;
 import com.library.muras.catalog.service.CountryCoverService;
@@ -28,7 +29,7 @@ public class CountryCoverServiceImpl implements CountryCoverService {
     public CoverImage get(UUID countryId) {
         Country country = find(countryId);
         if (country.getCoverKey() == null || !country.isVisible()) {
-            throw new NotFoundException("Country has no photo");
+            throw new NotFoundException(ErrorCode.PHOTO_NOT_FOUND, "Country has no photo");
         }
         return coverImages.read(country.getCoverKey());
     }
@@ -58,6 +59,6 @@ public class CountryCoverServiceImpl implements CountryCoverService {
 
     private Country find(UUID id) {
         return countryRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Country not found: " + id));
+                .orElseThrow(() -> new NotFoundException(ErrorCode.COUNTRY_NOT_FOUND, "Country not found: " + id));
     }
 }

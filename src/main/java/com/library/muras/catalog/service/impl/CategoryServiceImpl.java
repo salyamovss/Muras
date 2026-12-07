@@ -123,7 +123,7 @@ public class CategoryServiceImpl implements CategoryService {
 
     private Category find(UUID id) {
         return categoryRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Category not found: " + id));
+                .orElseThrow(() -> new NotFoundException(ErrorCode.CATEGORY_NOT_FOUND, "Category not found: " + id));
     }
 
     private CategoryResponse toResponse(Category category) {

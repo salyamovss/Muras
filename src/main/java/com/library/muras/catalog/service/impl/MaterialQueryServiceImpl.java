@@ -11,6 +11,7 @@ import com.library.muras.catalog.dto.response.SearchMatch;
 import com.library.muras.catalog.entity.Material;
 import com.library.muras.catalog.enums.MaterialSort;
 import com.library.muras.catalog.enums.MaterialStatus;
+import com.library.muras.catalog.exception.ErrorCode;
 import com.library.muras.catalog.exception.BadRequestException;
 import com.library.muras.catalog.exception.NotFoundException;
 import com.library.muras.catalog.mapper.MaterialMapper;
@@ -104,7 +105,7 @@ public class MaterialQueryServiceImpl implements MaterialQueryService {
         Material material = materialRepository
                 .findBySlugAndMaterialStatusInAndEnabledTrue(
                         slug, List.of(MaterialStatus.PUBLISHED, MaterialStatus.DELETE_REQUESTED))
-                .orElseThrow(() -> new NotFoundException("Material Not Found: " + slug));
+                .orElseThrow(() -> new NotFoundException(ErrorCode.MATERIAL_NOT_FOUND, "Material Not Found: " + slug));
         return publicMaterialMapper.toResponse(material);
     }
 
@@ -166,7 +167,7 @@ public class MaterialQueryServiceImpl implements MaterialQueryService {
             return DEFAULT_TITLE_LANGUAGE;
         }
         if (!OriginalLanguageService.isMain(lang)) {
-            throw new BadRequestException("lang must be one of: ky, ru, en");
+            throw new BadRequestException(ErrorCode.INVALID_PARAMETER, "lang must be one of: ky, ru, en");
         }
         return lang;
     }

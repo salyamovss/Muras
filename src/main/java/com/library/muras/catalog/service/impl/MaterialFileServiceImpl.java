@@ -197,7 +197,7 @@ public class MaterialFileServiceImpl implements MaterialFileService {
     public FileContent downloadPublished(String slug, UUID fileId, HttpRange range, boolean asAttachment) {
         Material material = materialRepository
                 .findBySlugAndMaterialStatusInAndEnabledTrue(slug, PUBLIC_STATUSES)
-                .orElseThrow(() -> new NotFoundException("Material Not Found: " + slug));
+                .orElseThrow(() -> new NotFoundException(ErrorCode.MATERIAL_NOT_FOUND, "Material Not Found: " + slug));
         // READ_ONLY: файл можно смотреть на сайте, но не скачивать
         if (asAttachment && material.getAccessType() != AccessType.OPEN_ACCESS) {
             throw new AccessDeniedException("Material is read only");
@@ -223,7 +223,7 @@ public class MaterialFileServiceImpl implements MaterialFileService {
 
     private MaterialFile findFile(UUID materialId, UUID fileId) {
         return fileRepository.findByIdAndMaterialId(fileId, materialId)
-                .orElseThrow(() -> new NotFoundException("File Not Found: " + fileId));
+                .orElseThrow(() -> new NotFoundException(ErrorCode.FILE_NOT_FOUND, "File Not Found: " + fileId));
     }
 
     // без основного файла материал не отправить, поэтому его место занимает первый дополнительный

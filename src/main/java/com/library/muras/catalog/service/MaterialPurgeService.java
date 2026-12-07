@@ -1,6 +1,7 @@
 package com.library.muras.catalog.service;
 
 import com.library.muras.catalog.dto.response.PurgeResponse;
+import com.library.muras.catalog.exception.ErrorCode;
 import com.library.muras.catalog.exception.NotFoundException;
 import com.library.muras.common.storage.FileStorage;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +33,7 @@ public class MaterialPurgeService {
     public PurgeResponse purge(UUID materialId) {
         Integer exists = jdbc.queryForObject("SELECT count(*) FROM materials WHERE id = ?", Integer.class, materialId);
         if (exists == null || exists == 0) {
-            throw new NotFoundException("Material Not Found: " + materialId);
+            throw new NotFoundException(ErrorCode.MATERIAL_NOT_FOUND, "Material Not Found: " + materialId);
         }
         return purgeAll(List.of(materialId));
     }

@@ -1,5 +1,6 @@
 package com.library.muras.common;
 
+import com.library.muras.catalog.exception.ErrorCode;
 import com.library.muras.catalog.exception.NotFoundException;
 
 import java.util.List;
@@ -19,7 +20,8 @@ public final class EntityUtils {
             Set<UUID> ids,
             Function<Collection<UUID>, List<T>> finder,
             Function<T, UUID> idExtractor,
-            String entityName
+            String entityName,
+            ErrorCode code
     ) {
         if (ids == null || ids.isEmpty()) {
             return new HashSet<>();
@@ -35,7 +37,7 @@ public final class EntityUtils {
             Set<UUID> missingIds = new HashSet<>(ids);
             missingIds.removeAll(foundIds);
 
-            throw new NotFoundException(
+            throw new NotFoundException(code,
                     entityName + " not found: " + missingIds
             );
         }

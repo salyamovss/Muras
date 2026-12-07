@@ -2,6 +2,7 @@ package com.library.muras.notification.service.impl;
 
 import com.library.muras.auth.dal.entity.User;
 import com.library.muras.auth.service.impl.CurrentUserService;
+import com.library.muras.catalog.exception.ErrorCode;
 import com.library.muras.catalog.exception.NotFoundException;
 import com.library.muras.common.Pages;
 import com.library.muras.notification.dto.request.SupportReplyRequest;
@@ -109,7 +110,7 @@ public class SupportRequestServiceImpl implements SupportRequestService {
 
     private SupportRequest find(UUID id) {
         return repository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Support request not found"));
+                .orElseThrow(() -> new NotFoundException(ErrorCode.SUPPORT_REQUEST_NOT_FOUND, "Support request not found"));
     }
 
     private static String withQuote(String text, SupportRequest request) {

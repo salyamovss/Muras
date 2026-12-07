@@ -2,6 +2,7 @@ package com.library.muras.auth.service.impl;
 
 import com.library.muras.auth.dal.entity.User;
 import com.library.muras.auth.dal.repository.UserRepository;
+import com.library.muras.catalog.exception.ErrorCode;
 import com.library.muras.catalog.exception.NotFoundException;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +28,6 @@ public class CurrentUserService {
         }
         String username = authentication.getName();
         return userRepository.findByUsername(username)
-                .orElseThrow(() -> new NotFoundException("User Not Found: " + username));
+                .orElseThrow(() -> new NotFoundException(ErrorCode.ACCOUNT_NOT_FOUND, "User Not Found: " + username));
     }
 }

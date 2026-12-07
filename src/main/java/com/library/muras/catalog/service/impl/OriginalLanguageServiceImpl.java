@@ -118,7 +118,7 @@ public class OriginalLanguageServiceImpl implements OriginalLanguageService {
 
     private OriginalLanguage find(String code) {
         return originalLanguageRepository.findById(code)
-                .orElseThrow(() -> new NotFoundException("Original language not found: " + code));
+                .orElseThrow(() -> new NotFoundException(ErrorCode.LANGUAGE_NOT_FOUND, "Original language not found: " + code));
     }
 
     private OriginalLanguageResponse toResponse(OriginalLanguage language) {

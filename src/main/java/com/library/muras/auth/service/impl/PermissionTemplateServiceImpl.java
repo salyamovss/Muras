@@ -69,7 +69,7 @@ public class PermissionTemplateServiceImpl implements PermissionTemplateService 
     }
 
     private PermissionTemplate find(UUID id) {
-        return repository.findById(id).orElseThrow(() -> new NotFoundException("Template Not Found: " + id));
+        return repository.findById(id).orElseThrow(() -> new NotFoundException(ErrorCode.TEMPLATE_NOT_FOUND, "Template Not Found: " + id));
     }
 
     private PermissionTemplateResponse toResponse(PermissionTemplate template) {
