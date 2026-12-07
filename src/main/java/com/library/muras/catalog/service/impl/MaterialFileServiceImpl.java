@@ -138,6 +138,7 @@ public class MaterialFileServiceImpl implements MaterialFileService {
         MaterialFile file = findFile(materialId, fileId);
 
         fileRepository.delete(file);
+        fileRepository.flush();
         if (file.getFileRole() == FileRole.PRIMARY) {
             promoteFirstSupplementary(material, file);
         }
@@ -168,9 +169,11 @@ public class MaterialFileServiceImpl implements MaterialFileService {
                 other.setFileRole(FileRole.SUPPLEMENTARY);
                 fileRepository.save(other);
             }
+            // уникальный индекс разрешает один основной файл и одну обложку: роль освобождаем до записи новой
+            fileRepository.flush();
         }
         file.setFileRole(role);
-        MaterialFile saved = fileRepository.save(file);
+        MaterialFile saved = fileRepository.saveAndFlush(file);
 
         if (role == FileRole.PRIMARY) {
             material.setMaterialType(findType(format));
