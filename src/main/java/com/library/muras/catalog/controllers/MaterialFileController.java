@@ -45,6 +45,14 @@ public class MaterialFileController {
         return FileResponses.of(content, false);
     }
 
+    // сделать файл основным, обложкой или дополнительным; прежний основной становится дополнительным
+    @PutMapping("/{fileId}/role")
+    public ResponseEntity<MaterialFileResponse> changeRole(@PathVariable UUID materialId,
+                                                           @PathVariable UUID fileId,
+                                                           @RequestParam FileRole role) {
+        return ResponseEntity.ok(fileService.changeRole(materialId, fileId, role));
+    }
+
     @DeleteMapping("/{fileId}")
     public ResponseEntity<Void> delete(@PathVariable UUID materialId, @PathVariable UUID fileId) {
         fileService.delete(materialId, fileId);

@@ -17,6 +17,8 @@ public interface MaterialFileService {
 
     void delete(UUID materialId, UUID fileId);
 
+    MaterialFileResponse changeRole(UUID materialId, UUID fileId, FileRole role);
+
     FileContent download(UUID materialId, UUID fileId, HttpRange range);
 
     FileContent downloadPublished(String slug, UUID fileId, HttpRange range, boolean asAttachment);
