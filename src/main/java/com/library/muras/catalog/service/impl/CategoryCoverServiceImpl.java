@@ -2,6 +2,7 @@ package com.library.muras.catalog.service.impl;
 
 import com.library.muras.catalog.dto.response.CategoryResponse;
 import com.library.muras.catalog.entity.Category;
+import com.library.muras.catalog.exception.ErrorCode;
 import com.library.muras.catalog.exception.NotFoundException;
 import com.library.muras.catalog.repository.CategoryRepository;
 import com.library.muras.catalog.service.CategoryCoverService;
@@ -28,7 +29,7 @@ public class CategoryCoverServiceImpl implements CategoryCoverService {
     public CoverImage get(UUID categoryId) {
         Category category = find(categoryId);
         if (category.getCoverKey() == null || !category.isVisible()) {
-            throw new NotFoundException("Category has no cover");
+            throw new NotFoundException(ErrorCode.PHOTO_NOT_FOUND, "Category has no cover");
         }
         return coverImages.read(category.getCoverKey());
     }
@@ -58,6 +59,6 @@ public class CategoryCoverServiceImpl implements CategoryCoverService {
 
     private Category find(UUID id) {
         return categoryRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Category not found: " + id));
+                .orElseThrow(() -> new NotFoundException(ErrorCode.CATEGORY_NOT_FOUND, "Category not found: " + id));
     }
 }

@@ -85,7 +85,7 @@ public class ReviewRemarkServiceImpl implements ReviewRemarkService {
 
         ReviewRemark remark = remarkRepository.findById(remarkId)
                 .filter(r -> r.getReviewRequest().getId().equals(pending.getId()))
-                .orElseThrow(() -> new NotFoundException("Remark Not Found: " + remarkId));
+                .orElseThrow(() -> new NotFoundException(ErrorCode.REMARK_NOT_FOUND, "Remark Not Found: " + remarkId));
         remarkRepository.delete(remark);
     }
 

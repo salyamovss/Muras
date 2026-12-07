@@ -76,7 +76,7 @@ public class RecommendationServiceImpl implements RecommendationService {
     @Transactional(readOnly = true)
     public List<PublicMaterialResponse> getPublicRecommendations(int limit) {
         if (limit < 1 || limit > MAX_LIMIT) {
-            throw new BadRequestException("limit must be between 1 and " + MAX_LIMIT);
+            throw new BadRequestException(ErrorCode.INVALID_PARAMETER, "limit must be between 1 and " + MAX_LIMIT);
         }
 
         // снятые с публикации остаются в списке суперадмина, но на сайт не попадают

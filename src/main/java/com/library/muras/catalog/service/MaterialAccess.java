@@ -24,9 +24,9 @@ public class MaterialAccess {
     // админ видит только свои материалы, чужой выглядит как несуществующий (404)
     public Material findVisible(UUID materialId, User user) {
         Material material = materialRepository.findByIdAndEnabledTrue(materialId)
-                .orElseThrow(() -> new NotFoundException("Material Not Found: " + materialId));
+                .orElseThrow(() -> new NotFoundException(ErrorCode.MATERIAL_NOT_FOUND, "Material Not Found: " + materialId));
         if (!isSuperAdmin(user) && !isOwner(material, user)) {
-            throw new NotFoundException("Material Not Found: " + materialId);
+            throw new NotFoundException(ErrorCode.MATERIAL_NOT_FOUND, "Material Not Found: " + materialId);
         }
         return material;
     }

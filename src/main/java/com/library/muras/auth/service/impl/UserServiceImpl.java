@@ -179,7 +179,7 @@ public class UserServiceImpl implements UserService {
 
     private User findUser(UUID id) {
         return userRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("User Not Found: " + id));
+                .orElseThrow(() -> new NotFoundException(ErrorCode.USER_NOT_FOUND, "User Not Found: " + id));
     }
 
     // админ с правом управления пользователями работает только с админами

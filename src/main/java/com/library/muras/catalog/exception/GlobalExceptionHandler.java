@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.sql.SQLException;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -45,9 +46,23 @@ public class GlobalExceptionHandler {
         Map<String, String> fields = ex.getBindingResult().getFieldErrors()
                 .stream()
                 .collect(Collectors.toMap(FieldError::getField,
-                        e -> String.valueOf(e.getDefaultMessage()), (oldValue, newValue) -> oldValue));
+                        GlobalExceptionHandler::fieldReason, (oldValue, newValue) -> oldValue, LinkedHashMap::new));
         return ResponseEntity.badRequest().body(new ErrorBody(400, ErrorCode.VALIDATION_FAILED,
                 "Invalid fields: " + String.join(", ", fields.keySet()), null, fields));
+    }
+
+    // "Size:8:72", "NotBlank", "Email": the frontend builds a readable reason from it
+    private static String fieldReason(FieldError error) {
+        String rule = String.valueOf(error.getCode());
+        Object[] args = error.getArguments();
+        if (("Size".equals(rule) || "Length".equals(rule)) && args != null && args.length >= 3) {
+            return rule + ":" + args[2] + ":" + args[1];
+        }
+        if (("Min".equals(rule) || "Max".equals(rule) || "DecimalMin".equals(rule) || "DecimalMax".equals(rule))
+                && args != null && args.length >= 2) {
+            return rule + ":" + args[args.length - 1];
+        }
+        return rule;
     }
 
     @ExceptionHandler(InvalidRefreshTokenException.class)
@@ -171,7 +186,9 @@ public class GlobalExceptionHandler {
 
     private static ErrorCode codeForStatus(int status) {
         return switch (status) {
-            case 404 -> ErrorCode.NOT_FOUND;
+            case 404 -> ErrorCode.ENDPOINT_NOT_FOUND;
+            case 405 -> ErrorCode.METHOD_NOT_ALLOWED;
+            case 503 -> ErrorCode.SERVICE_UNAVAILABLE;
             case 413 -> ErrorCode.PAYLOAD_TOO_LARGE;
             case 409 -> ErrorCode.CONFLICT;
             default -> status >= 500 ? ErrorCode.INTERNAL_ERROR : ErrorCode.BAD_REQUEST;

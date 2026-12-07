@@ -201,7 +201,7 @@ public class MaterialServiceImpl implements MaterialService {
         User currentUser = currentUserService.getCurrentUser();
         Material material = materialAccess.findVisible(materialId, currentUser);
         if (!materialAccess.isOwner(material, currentUser)) {
-            throw new NotFoundException("Material Not Found: " + materialId);
+            throw new NotFoundException(ErrorCode.MATERIAL_NOT_FOUND, "Material Not Found: " + materialId);
         }
         requireStatus(material, MaterialStatus.PUBLISHED);
 
@@ -304,7 +304,7 @@ public class MaterialServiceImpl implements MaterialService {
         materialAccess.findVisible(materialId, currentUser);
         return reviewRequestRepository.findFirstByMaterialIdOrderByRequestedAtDesc(materialId)
                 .map(reviewRequestMapper::toResponse)
-                .orElseThrow(() -> new NotFoundException("No review requests for material: " + materialId));
+                .orElseThrow(() -> new NotFoundException(ErrorCode.REVIEW_NOT_FOUND, "No review requests for material: " + materialId));
     }
 
     private void requireStatus(Material material, MaterialStatus expected) {
@@ -353,7 +353,7 @@ public class MaterialServiceImpl implements MaterialService {
     // Если нужного языка нет, админ отправляет запрос через /original-languages/requests.
     private void checkOriginalLanguageExists(String code) {
         if (!originalLanguageRepository.existsById(code)) {
-            throw new NotFoundException(
+            throw new NotFoundException(ErrorCode.LANGUAGE_NOT_FOUND,
                     "Original language not found: " + code + ". Ask the superadmin to add it");
         }
     }
@@ -398,13 +398,14 @@ public class MaterialServiceImpl implements MaterialService {
         Country country = null;
         if (request.countryId() != null) {
             country = countryRepository.findById(request.countryId())
-                    .orElseThrow(() -> new NotFoundException("Country not found: " + request.countryId()));
+                    .orElseThrow(() -> new NotFoundException(ErrorCode.COUNTRY_NOT_FOUND, "Country not found: " + request.countryId()));
         }
         Set<Category> categories = EntityUtils.findAllByIdsOrThrow(
                 request.categoryIds(),
                 categoryRepository::findAllById,
                 Category::getId,
-                "Categories"
+                "Categories",
+                ErrorCode.CATEGORY_NOT_FOUND
         );
         material.setCountry(country);
         material.setCategories(categories);
@@ -418,7 +419,7 @@ public class MaterialServiceImpl implements MaterialService {
                 .collect(Collectors.toMap(Language::getCode, Function.identity()));
         for (String code : codes) {
             if (!languages.containsKey(code)) {
-                throw new NotFoundException("Language Code Not Found: " + code);
+                throw new NotFoundException(ErrorCode.LANGUAGE_NOT_FOUND, "Language Code Not Found: " + code);
             }
         }
 

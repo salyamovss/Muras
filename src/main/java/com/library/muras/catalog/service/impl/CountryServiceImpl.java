@@ -138,7 +138,7 @@ public class CountryServiceImpl implements CountryService {
 
     private Country find(UUID id) {
         return countryRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Country not found: " + id));
+                .orElseThrow(() -> new NotFoundException(ErrorCode.COUNTRY_NOT_FOUND, "Country not found: " + id));
     }
 
     private CountryResponse toResponse(Country country) {

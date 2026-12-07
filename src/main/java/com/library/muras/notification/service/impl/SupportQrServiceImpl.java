@@ -53,7 +53,7 @@ public class SupportQrServiceImpl implements SupportQrService {
     public QrImage getQr() {
         SiteSetting setting = settingRepository.findById(SiteSetting.SUPPORT_QR)
                 .filter(s -> s.getValue() != null)
-                .orElseThrow(() -> new NotFoundException("QR code is not uploaded"));
+                .orElseThrow(() -> new NotFoundException(ErrorCode.PHOTO_NOT_FOUND, "QR code is not uploaded"));
         String key = setting.getValue();
         String type = contentTypeOf(key);
         try (InputStream in = fileStorage.get(key)) {

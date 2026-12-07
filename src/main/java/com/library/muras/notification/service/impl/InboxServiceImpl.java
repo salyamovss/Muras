@@ -9,6 +9,7 @@ import com.library.muras.catalog.entity.MaterialTranslation;
 import com.library.muras.catalog.enums.ReviewDecision;
 import com.library.muras.catalog.enums.ReviewRequestType;
 import com.library.muras.catalog.event.MaterialReviewEvent;
+import com.library.muras.catalog.exception.ErrorCode;
 import com.library.muras.catalog.exception.NotFoundException;
 import com.library.muras.catalog.repository.MaterialRepository;
 import com.library.muras.common.Pages;
@@ -100,7 +101,7 @@ public class InboxServiceImpl implements InboxService {
     public void markRead(UUID id) {
         UUID userId = currentUserService.getCurrentUser().getId();
         Notification notification = notificationRepository.findByIdAndUserId(id, userId)
-                .orElseThrow(() -> new NotFoundException("Notification Not Found: " + id));
+                .orElseThrow(() -> new NotFoundException(ErrorCode.NOTIFICATION_NOT_FOUND, "Notification Not Found: " + id));
         if (notification.getReadAt() == null) {
             notification.setReadAt(Instant.now());
         }
