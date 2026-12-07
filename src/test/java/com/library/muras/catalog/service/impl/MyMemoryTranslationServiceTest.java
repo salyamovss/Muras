@@ -113,17 +113,16 @@ class MyMemoryTranslationServiceTest {
     }
 
     @Test
-    void unknownSourceLanguageFallsBackToDetection() {
-        answer = params -> params.get("langpair").startsWith("xx")
-                ? "{\"responseData\":{\"translatedText\":null},\"responseStatus\":\"403\","
-                + "\"responseDetails\":\"'XX' IS AN INVALID SOURCE LANGUAGE\"}"
-                : ok("Манас");
+    void unknownSourceLanguageIsReported() {
+        answer = params -> "{\"responseData\":{\"translatedText\":null},\"responseStatus\":\"403\","
+                + "\"responseDetails\":\"'KZ' IS AN INVALID SOURCE LANGUAGE\"}";
 
-        TranslateResponse response = service(null).translate(
-                new TranslateRequest("xx", List.of("ky"), texts("title", "Manas")));
-
-        assertThat(response.translations().get("ky")).containsEntry("title", "Манас");
-        assertThat(requests.getLast().get("langpair")).isEqualTo("Autodetect|ky");
+        assertThatThrownBy(() -> service(null).translate(
+                new TranslateRequest("kz", List.of("ru"), texts("title", "Халық ертегілері"))))
+                .isInstanceOf(TranslationUnavailableException.class)
+                .hasMessageContaining("'kz'")
+                .extracting("reason").isEqualTo(TranslationUnavailableException.Reason.UNSUPPORTED_LANGUAGE);
+        assertThat(requests).noneSatisfy(params -> assertThat(params.get("langpair")).startsWith("Autodetect"));
     }
 
     @Test

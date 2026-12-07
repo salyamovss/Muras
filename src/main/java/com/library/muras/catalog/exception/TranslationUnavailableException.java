@@ -6,7 +6,7 @@ import lombok.Getter;
 @Getter
 public class TranslationUnavailableException extends RuntimeException {
 
-    public enum Reason { NOT_CONFIGURED, REJECTED, UNAVAILABLE }
+    public enum Reason { NOT_CONFIGURED, REJECTED, UNAVAILABLE, UNSUPPORTED_LANGUAGE }
 
     private final Reason reason;
 

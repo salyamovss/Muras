@@ -6,6 +6,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -20,6 +21,10 @@ public interface MaterialRepository extends JpaRepository<Material, UUID>, JpaSp
     boolean existsByCategories_Id(UUID categoryId);
 
     boolean existsByOriginalLanguageCode(String originalLanguageCode);
+
+    @Modifying
+    @Query("update Material m set m.originalLanguageCode = :to where m.originalLanguageCode = :from")
+    int changeOriginalLanguageCode(@Param("from") String from, @Param("to") String to);
 
     boolean existsByCountry_Id(UUID countryId);
 
