@@ -13,6 +13,7 @@ import com.library.muras.catalog.entity.Category;
 import com.library.muras.catalog.entity.Country;
 import com.library.muras.catalog.entity.Language;
 import com.library.muras.catalog.entity.Material;
+import com.library.muras.catalog.entity.MaterialFile;
 import com.library.muras.catalog.entity.MaterialTranslation;
 import com.library.muras.catalog.entity.ReviewRequest;
 import com.library.muras.catalog.enums.FileRole;
@@ -456,21 +457,37 @@ public class MaterialServiceImpl implements MaterialService {
     // ---------- проверка полноты ----------
 
     // все проблемы собираем в одно сообщение, чтобы админ исправил всё за раз.
-    // Обязательны только название на ky, ru, en, страна, тема и файл: остальное заполняется по желанию
+    // Обязательны все поля: админ заполняет один язык, остальные переводятся автоматически
     private void validateReadyForReview(Material material) {
         List<String> problems = new ArrayList<>();
 
+        if (isBlank(material.getYearOrPeriod())) problems.add("yearOrPeriod");
         if (material.getCountry() == null) problems.add("country");
         if (material.getCategories().isEmpty()) problems.add("category");
-        boolean hasPrimaryFile = material.getFiles().stream().anyMatch(f -> f.getFileRole() == FileRole.PRIMARY);
-        if (!hasPrimaryFile) problems.add("file");
+        MaterialFile primary = material.getFiles().stream()
+                .filter(f -> f.getFileRole() == FileRole.PRIMARY).findFirst().orElse(null);
+        if (primary == null) problems.add("file");
+        // у фотографии обложкой служит сам снимок
+        boolean primaryIsImage = primary != null && primary.getContentType().startsWith("image/");
+        boolean hasCover = material.getFiles().stream().anyMatch(f -> f.getFileRole() == FileRole.COVER);
+        if (!hasCover && !primaryIsImage) problems.add("cover");
 
         Map<String, MaterialTranslation> byCode = material.getTranslations().stream()
                 .collect(Collectors.toMap(t -> t.getLanguage().getCode(), Function.identity()));
 
         for (String code : REQUIRED_LANGUAGES) {
             MaterialTranslation t = byCode.get(code);
-            if (t == null || isBlank(t.getTitle())) problems.add(code + ": title");
+            if (t == null) {
+                problems.add("translation " + code);
+                continue;
+            }
+            if (isBlank(t.getTitle())) problems.add(code + ": title");
+            if (isBlank(t.getDescription())) problems.add(code + ": description");
+            if (isBlank(t.getKeywords())) problems.add(code + ": keywords");
+            if (isBlank(t.getAuthorName())) problems.add(code + ": authorName");
+            if (isBlank(t.getPlaceOfOrigin())) problems.add(code + ": placeOfOrigin");
+            if (isBlank(t.getSource())) problems.add(code + ": source");
+            if (isBlank(t.getRightsHolder())) problems.add(code + ": rightsHolder");
         }
 
         // slug строится из английского названия
@@ -482,6 +499,12 @@ public class MaterialServiceImpl implements MaterialService {
 
         if (!REQUIRED_LANGUAGES.contains(material.getOriginalLanguageCode())) {
             if (isBlank(material.getOriginalTitle())) problems.add("originalTitle");
+            if (isBlank(material.getOriginalDescription())) problems.add("originalDescription");
+            if (isBlank(material.getOriginalKeywords())) problems.add("originalKeywords");
+            if (isBlank(material.getOriginalAuthorName())) problems.add("originalAuthorName");
+            if (isBlank(material.getOriginalPlaceOfOrigin())) problems.add("originalPlaceOfOrigin");
+            if (isBlank(material.getOriginalSource())) problems.add("originalSource");
+            if (isBlank(material.getOriginalRightsHolder())) problems.add("originalRightsHolder");
         }
 
         if (!problems.isEmpty()) {
