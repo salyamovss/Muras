@@ -362,6 +362,11 @@ public class MaterialServiceImpl implements MaterialService {
         if (OriginalLanguageService.isMain(material.getOriginalLanguageCode())) {
             material.setOriginalTitle(null);
             material.setOriginalDescription(null);
+            material.setOriginalKeywords(null);
+            material.setOriginalAuthorName(null);
+            material.setOriginalPlaceOfOrigin(null);
+            material.setOriginalSource(null);
+            material.setOriginalRightsHolder(null);
         }
     }
 

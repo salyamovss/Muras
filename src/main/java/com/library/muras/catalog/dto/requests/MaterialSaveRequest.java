@@ -28,6 +28,16 @@ public record MaterialSaveRequest(
         @Size(max = 255)
         String originalTitle,
         String originalDescription,
+        @Size(max = 500)
+        String originalKeywords,
+        @Size(max = 255)
+        String originalAuthorName,
+        @Size(max = 255)
+        String originalPlaceOfOrigin,
+        @Size(max = 250)
+        String originalSource,
+        @Size(max = 250)
+        String originalRightsHolder,
 
         // ниже необязательно для черновика, проверяется при отправке на проверку
         UUID countryId,

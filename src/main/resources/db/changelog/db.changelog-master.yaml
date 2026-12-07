@@ -101,3 +101,5 @@ databaseChangeLog:
       file: db/changelog/changes/049-search-longer-query-word.yaml
   - include:
       file: db/changelog/changes/050-country-cover.yaml
+  - include:
+      file: db/changelog/changes/051-original-all-fields.yaml

@@ -52,7 +52,7 @@ class MaterialOriginalLanguageTest {
 
     private MaterialSaveRequest request(String originalCode) {
         return new MaterialSaveRequest(AccessType.values()[0], originalCode,
-                "Оригинал", "Описание оригинала", null, null, null, null, null,
+                "Оригинал", "Описание оригинала", null, null, null, null, null, null, null, null, null, null,
                 List.of(new MaterialTranslationInput("ru", "Название", null, null, null, null, null, null)));
     }
 
