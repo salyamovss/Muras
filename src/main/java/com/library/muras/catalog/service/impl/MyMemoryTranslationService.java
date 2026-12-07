@@ -115,11 +115,14 @@ public class MyMemoryTranslationService extends AbstractTranslationService {
         }
         if (!"200".equals(status) || translated == null) {
             String details = answer.responseDetails() != null ? answer.responseDetails() : "status " + status;
-            // язык оригинала, которого MyMemory не знает: пусть определит сам
-            if (source != null && details.toUpperCase().contains("LANGUAGE")) {
-                return call(text, null, target);
+            // неверный код языка (например, kz вместо kk). Автоопределение тут не помогает:
+            // казахский или узбекский на кириллице оно принимает за русский
+            if (details.toUpperCase().contains("INVALID SOURCE LANGUAGE")) {
+                log.warn("Translation service does not know language '{}'", source);
+                throw new TranslationUnavailableException(Reason.UNSUPPORTED_LANGUAGE,
+                        "The translation service does not know language '" + source + "'");
             }
-            log.warn("Translation request rejected: {}", details);
+            log.warn("Translation request rejected ({}): {}", pair, details);
             throw new TranslationUnavailableException(Reason.REJECTED, details);
         }
         return HtmlUtils.htmlUnescape(translated);
