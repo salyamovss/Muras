@@ -1,5 +1,6 @@
 package com.library.muras.catalog.service;
 
+import com.library.muras.catalog.exception.BadRequestException;
 import com.library.muras.auth.dal.entity.User;
 import com.library.muras.auth.service.impl.CurrentUserService;
 import com.library.muras.catalog.dto.requests.MaterialSaveRequest;
@@ -52,7 +53,7 @@ class MaterialOriginalLanguageTest {
 
     private MaterialSaveRequest request(String originalCode) {
         return new MaterialSaveRequest(AccessType.values()[0], originalCode,
-                "Оригинал", "Описание оригинала", null, null, null, null, null,
+                "Оригинал", "Описание оригинала", null, null, null, null, null, null, null, null, null, null,
                 List.of(new MaterialTranslationInput("ru", "Название", null, null, null, null, null, null)));
     }
 
@@ -103,6 +104,26 @@ class MaterialOriginalLanguageTest {
         Material saved = savedMaterial();
         assertThat(saved.getOriginalTitle()).isNull();
         assertThat(saved.getOriginalDescription()).isNull();
+    }
+
+    @Test
+    void materialCanStartWithOriginalOnly() {
+        MaterialSaveRequest request = new MaterialSaveRequest(AccessType.values()[0], "kk",
+                "Киіз үй", null, null, "Абай", null, null, null, null, null, null, null, null, List.of());
+        stubSave(request);
+
+        service.createMaterial(request);
+
+        assertThat(savedMaterial().getOriginalTitle()).isEqualTo("Киіз үй");
+    }
+
+    @Test
+    void materialWithoutAnyTitleIsRejected() {
+        MaterialSaveRequest request = new MaterialSaveRequest(AccessType.values()[0], "ru",
+                "Оригинал", null, null, null, null, null, null, null, null, null, null, null, List.of());
+        stubSave(request);
+
+        assertThatThrownBy(() -> service.createMaterial(request)).isInstanceOf(BadRequestException.class);
     }
 
     @Test

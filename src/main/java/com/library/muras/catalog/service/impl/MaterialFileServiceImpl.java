@@ -39,6 +39,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -138,10 +139,46 @@ public class MaterialFileServiceImpl implements MaterialFileService {
 
         fileRepository.delete(file);
         if (file.getFileRole() == FileRole.PRIMARY) {
-            material.setMaterialType(null);
-            materialRepository.save(material);
+            promoteFirstSupplementary(material, file);
         }
         deleteFromStorageAfterCommit(file.getStorageKey());
+    }
+
+    @Transactional
+    @Override
+    public MaterialFileResponse changeRole(UUID materialId, UUID fileId, FileRole role) {
+        User currentUser = currentUserService.getCurrentUser();
+        Material material = materialAccess.findVisible(materialId, currentUser);
+        materialAccess.requireEditable(material, currentUser);
+        MaterialFile file = findFile(materialId, fileId);
+        FileRole previous = file.getFileRole();
+        if (previous == role) {
+            return fileMapper.toResponse(file);
+        }
+
+        MaterialFormat format = formatOf(file);
+        if (role == FileRole.COVER && format != MaterialFormat.IMAGE) {
+            throw new BadRequestException(ErrorCode.IMAGE_TYPE_UNSUPPORTED, "Cover must be a JPG or PNG image",
+                    Map.of("formats", "JPG, PNG"));
+        }
+
+        // прежний основной файл или обложка не удаляются, а становятся дополнительными
+        if (role != FileRole.SUPPLEMENTARY) {
+            for (MaterialFile other : fileRepository.findByMaterialIdAndFileRole(materialId, role)) {
+                other.setFileRole(FileRole.SUPPLEMENTARY);
+                fileRepository.save(other);
+            }
+        }
+        file.setFileRole(role);
+        MaterialFile saved = fileRepository.save(file);
+
+        if (role == FileRole.PRIMARY) {
+            material.setMaterialType(findType(format));
+            materialRepository.save(material);
+        } else if (previous == FileRole.PRIMARY) {
+            promoteFirstSupplementary(material, file);
+        }
+        return fileMapper.toResponse(saved);
     }
 
     @Transactional(readOnly = true)
@@ -184,6 +221,29 @@ public class MaterialFileServiceImpl implements MaterialFileService {
     private MaterialFile findFile(UUID materialId, UUID fileId) {
         return fileRepository.findByIdAndMaterialId(fileId, materialId)
                 .orElseThrow(() -> new NotFoundException("File Not Found: " + fileId));
+    }
+
+    // без основного файла материал не отправить, поэтому его место занимает первый дополнительный
+    private void promoteFirstSupplementary(Material material, MaterialFile former) {
+        MaterialFile next = fileRepository.findByMaterialIdAndFileRole(material.getId(), FileRole.SUPPLEMENTARY)
+                .stream()
+                .filter(f -> !f.getId().equals(former.getId()))
+                .min(Comparator.comparing(MaterialFile::getCreatedAt,
+                        Comparator.nullsLast(Comparator.naturalOrder())))
+                .orElse(null);
+        if (next == null) {
+            material.setMaterialType(null);
+        } else {
+            next.setFileRole(FileRole.PRIMARY);
+            fileRepository.save(next);
+            material.setMaterialType(findType(formatOf(next)));
+        }
+        materialRepository.save(material);
+    }
+
+    private MaterialFormat formatOf(MaterialFile file) {
+        return MaterialFormat.fromContentType(file.getContentType())
+                .orElseThrow(() -> new IllegalStateException("Unknown stored content type: " + file.getContentType()));
     }
 
     private MaterialType findType(MaterialFormat format) {

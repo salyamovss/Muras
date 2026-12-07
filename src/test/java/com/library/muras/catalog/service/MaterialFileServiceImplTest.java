@@ -202,6 +202,50 @@ class MaterialFileServiceImplTest {
     }
 
     @Test
+    void deletingPrimaryPromotesFirstSupplementary() {
+        material.setMaterialType(imageType);
+        MaterialFile primary = file(FileRole.PRIMARY, "materials/a.pdf");
+        MaterialFile second = file(FileRole.SUPPLEMENTARY, "materials/b.pdf");
+        when(fileRepository.findByIdAndMaterialId(primary.getId(), material.getId())).thenReturn(Optional.of(primary));
+        when(fileRepository.findByMaterialIdAndFileRole(material.getId(), FileRole.SUPPLEMENTARY))
+                .thenReturn(List.of(second));
+
+        service.delete(material.getId(), primary.getId());
+
+        assertThat(second.getFileRole()).isEqualTo(FileRole.PRIMARY);
+        assertThat(material.getMaterialType()).isEqualTo(pdfType);
+    }
+
+    @Test
+    void makingFileMainKeepsOldMainAsSupplementary() {
+        MaterialFile primary = file(FileRole.PRIMARY, "materials/a.pdf");
+        MaterialFile photo = file(FileRole.SUPPLEMENTARY, "materials/b.png");
+        photo.setContentType("image/png");
+        when(fileRepository.findByIdAndMaterialId(photo.getId(), material.getId())).thenReturn(Optional.of(photo));
+        when(fileRepository.findByMaterialIdAndFileRole(material.getId(), FileRole.PRIMARY))
+                .thenReturn(List.of(primary));
+
+        service.changeRole(material.getId(), photo.getId(), FileRole.PRIMARY);
+
+        assertThat(photo.getFileRole()).isEqualTo(FileRole.PRIMARY);
+        assertThat(primary.getFileRole()).isEqualTo(FileRole.SUPPLEMENTARY);
+        assertThat(material.getMaterialType()).isEqualTo(imageType);
+        verify(fileRepository, never()).delete(any());
+        verifyNoInteractions(fileStorage);
+    }
+
+    @Test
+    void pdfCannotBecomeCover() {
+        MaterialFile appendix = file(FileRole.SUPPLEMENTARY, "materials/b.pdf");
+        when(fileRepository.findByIdAndMaterialId(appendix.getId(), material.getId()))
+                .thenReturn(Optional.of(appendix));
+
+        assertThatThrownBy(() -> service.changeRole(material.getId(), appendix.getId(), FileRole.COVER))
+                .isInstanceOf(BadRequestException.class);
+        assertThat(appendix.getFileRole()).isEqualTo(FileRole.SUPPLEMENTARY);
+    }
+
+    @Test
     void publicDownloadOfReadOnlyMaterialIsForbidden() {
         material.setAccessType(AccessType.READ_ONLY);
         when(materialRepository.findBySlugAndMaterialStatusInAndEnabledTrue(eq("manas"), any()))

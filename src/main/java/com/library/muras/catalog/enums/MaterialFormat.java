@@ -18,6 +18,10 @@ public enum MaterialFormat {
         this.contentTypes = contentTypes;
     }
 
+    public Set<String> contentTypes() {
+        return contentTypes;
+    }
+
     public static Optional<MaterialFormat> fromContentType(String contentType) {
         return Arrays.stream(values())
                 .filter(format -> format.contentTypes.contains(contentType))

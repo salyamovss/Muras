@@ -67,6 +67,21 @@ public class Material {
     @Column(name = "original_description", columnDefinition = "TEXT")
     String originalDescription;
 
+    @Column(name = "original_keywords", length = 500)
+    String originalKeywords;
+
+    @Column(name = "original_author_name", length = 255)
+    String originalAuthorName;
+
+    @Column(name = "original_place_of_origin", length = 255)
+    String originalPlaceOfOrigin;
+
+    @Column(name = "original_source", length = 250)
+    String originalSource;
+
+    @Column(name = "original_rights_holder", length = 250)
+    String originalRightsHolder;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "material_status", nullable = false, length = 30)
     MaterialStatus materialStatus = MaterialStatus.DRAFT;

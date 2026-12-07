@@ -5,7 +5,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
@@ -28,6 +27,16 @@ public record MaterialSaveRequest(
         @Size(max = 255)
         String originalTitle,
         String originalDescription,
+        @Size(max = 500)
+        String originalKeywords,
+        @Size(max = 255)
+        String originalAuthorName,
+        @Size(max = 255)
+        String originalPlaceOfOrigin,
+        @Size(max = 250)
+        String originalSource,
+        @Size(max = 250)
+        String originalRightsHolder,
 
         // ниже необязательно для черновика, проверяется при отправке на проверку
         UUID countryId,
@@ -39,7 +48,8 @@ public record MaterialSaveRequest(
         Double placeLongitude,
         Set<UUID> categoryIds,
 
-        @NotEmpty
+        // может быть пустым, если админ заполнил только оригинал на другом языке
+        @NotNull
         @Valid
         List<MaterialTranslationInput> translations
 ) {

@@ -2,21 +2,27 @@ package com.library.muras.catalog.specification;
 
 import com.library.muras.catalog.dto.requests.MaterialFilterRequest;
 import com.library.muras.catalog.entity.*;
+import com.library.muras.catalog.enums.FileRole;
+import com.library.muras.catalog.enums.MaterialFormat;
 import com.library.muras.catalog.enums.MaterialStatus;
 import com.library.muras.catalog.search.SearchQuery;
 import jakarta.persistence.criteria.CommonAbstractCriteria;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Order;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.jpa.domain.Specification;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 public final class MaterialSpecification {
 
@@ -73,7 +79,24 @@ public final class MaterialSpecification {
         if (values.isEmpty()) {
             return Specification.unrestricted();
         }
-        return (root, query, cb) -> root.join(Material_.materialType).get(MaterialType_.code).in(values);
+        // материал с файлами разных форматов (например, PDF и аудио) попадает в каждый из них
+        Set<String> contentTypes = values.stream()
+                .flatMap(code -> Arrays.stream(MaterialFormat.values()).filter(f -> f.name().equals(code)))
+                .flatMap(format -> format.contentTypes().stream())
+                .collect(Collectors.toSet());
+        return (root, query, cb) -> {
+            Predicate byMainType = root.join(Material_.materialType, JoinType.LEFT).get(MaterialType_.code).in(values);
+            if (contentTypes.isEmpty()) {
+                return byMainType;
+            }
+            Subquery<UUID> sub = query.subquery(UUID.class);
+            Root<MaterialFile> file = sub.from(MaterialFile.class);
+            sub.select(file.get(MaterialFile_.id))
+                    .where(cb.equal(file.get(MaterialFile_.material), root),
+                            cb.notEqual(file.get(MaterialFile_.fileRole), FileRole.COVER),
+                            file.get(MaterialFile_.contentType).in(contentTypes));
+            return cb.or(byMainType, cb.exists(sub));
+        };
     }
 
     public static Specification<Material> hasCountryIds(Collection<UUID> countryIds) {

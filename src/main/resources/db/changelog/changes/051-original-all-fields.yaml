@@ -1,0 +1,15 @@
+databaseChangeLog:
+  # Оригинал на языке не из ky, ru, en хранит те же поля, что и языковые версии:
+  # админ заполняет только его, остальное переводится
+  - changeSet:
+      id: 051-1-original-all-fields
+      author: Symbat
+      changes:
+        - addColumn:
+            tableName: materials
+            columns:
+              - column: {name: original_keywords, type: varchar(500)}
+              - column: {name: original_author_name, type: varchar(255)}
+              - column: {name: original_place_of_origin, type: varchar(255)}
+              - column: {name: original_source, type: varchar(250)}
+              - column: {name: original_rights_holder, type: varchar(250)}

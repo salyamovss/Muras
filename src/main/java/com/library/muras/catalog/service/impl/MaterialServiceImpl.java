@@ -86,6 +86,7 @@ public class MaterialServiceImpl implements MaterialService {
     public MaterialResponse createMaterial(MaterialSaveRequest request) {
         User currentUser = currentUserService.getCurrentUser();
         checkOriginalLanguageExists(request.originalLanguageCode());
+        checkHasTitle(request);
         checkNoDuplicateLanguages(request.translations());
 
         Material material = materialMapper.toEntity(request);
@@ -106,6 +107,7 @@ public class MaterialServiceImpl implements MaterialService {
         Material material = materialAccess.findVisible(materialId, currentUser);
         materialAccess.requireEditable(material, currentUser);
         checkOriginalLanguageExists(request.originalLanguageCode());
+        checkHasTitle(request);
         checkNoDuplicateLanguages(request.translations());
 
         materialMapper.updateMaterial(request, material);
@@ -362,6 +364,21 @@ public class MaterialServiceImpl implements MaterialService {
         if (OriginalLanguageService.isMain(material.getOriginalLanguageCode())) {
             material.setOriginalTitle(null);
             material.setOriginalDescription(null);
+            material.setOriginalKeywords(null);
+            material.setOriginalAuthorName(null);
+            material.setOriginalPlaceOfOrigin(null);
+            material.setOriginalSource(null);
+            material.setOriginalRightsHolder(null);
+        }
+    }
+
+    // название нужно хотя бы на одном языке: в языковой версии или в оригинале
+    private void checkHasTitle(MaterialSaveRequest request) {
+        boolean original = !OriginalLanguageService.isMain(request.originalLanguageCode())
+                && !isBlank(request.originalTitle());
+        if (request.translations().isEmpty() && !original) {
+            throw new BadRequestException(ErrorCode.REQUIRED_FIELDS_MISSING, "Fill in required fields: title",
+                    Map.of("fields", List.of("title")));
         }
     }
 
@@ -438,11 +455,11 @@ public class MaterialServiceImpl implements MaterialService {
 
     // ---------- проверка полноты ----------
 
-    // все проблемы собираем в одно сообщение, чтобы админ исправил всё за раз
+    // все проблемы собираем в одно сообщение, чтобы админ исправил всё за раз.
+    // Обязательны только название на ky, ru, en, страна, тема и файл: остальное заполняется по желанию
     private void validateReadyForReview(Material material) {
         List<String> problems = new ArrayList<>();
 
-        if (isBlank(material.getYearOrPeriod())) problems.add("yearOrPeriod");
         if (material.getCountry() == null) problems.add("country");
         if (material.getCategories().isEmpty()) problems.add("category");
         boolean hasPrimaryFile = material.getFiles().stream().anyMatch(f -> f.getFileRole() == FileRole.PRIMARY);
@@ -453,17 +470,7 @@ public class MaterialServiceImpl implements MaterialService {
 
         for (String code : REQUIRED_LANGUAGES) {
             MaterialTranslation t = byCode.get(code);
-            if (t == null) {
-                problems.add("translation " + code);
-                continue;
-            }
-            if (isBlank(t.getTitle())) problems.add(code + ": title");
-            if (isBlank(t.getDescription())) problems.add(code + ": description");
-            if (isBlank(t.getKeywords())) problems.add(code + ": keywords");
-            if (isBlank(t.getAuthorName())) problems.add(code + ": authorName");
-            if (isBlank(t.getPlaceOfOrigin())) problems.add(code + ": placeOfOrigin");
-            if (isBlank(t.getSource())) problems.add(code + ": source");
-            if (isBlank(t.getRightsHolder())) problems.add(code + ": rightsHolder");
+            if (t == null || isBlank(t.getTitle())) problems.add(code + ": title");
         }
 
         // slug строится из английского названия
@@ -475,7 +482,6 @@ public class MaterialServiceImpl implements MaterialService {
 
         if (!REQUIRED_LANGUAGES.contains(material.getOriginalLanguageCode())) {
             if (isBlank(material.getOriginalTitle())) problems.add("originalTitle");
-            if (isBlank(material.getOriginalDescription())) problems.add("originalDescription");
         }
 
         if (!problems.isEmpty()) {
