@@ -1,0 +1,98 @@
+# Temporary deploy on Render (free plan): API, site and Postgres. Files are kept in Cloudflare R2.
+# Steps are in README, section "Deploy on Render".
+databases:
+  - name: muras-db
+    plan: free
+    databaseName: muras_library
+    user: library_user
+
+services:
+  - type: web
+    name: muras-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/public/material-types
+    envVars:
+      - key: PORT
+        value: "8080"
+      # The free instance has 512 MB of memory
+      - key: JAVA_OPTS
+        value: >-
+          -Xmx256m -Xss512k -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m
+          -XX:MaxDirectMemorySize=64m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+      - key: DB_HOST
+        fromDatabase:
+          name: muras-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: muras-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: muras-db
+          property: database
+      - key: DB_USERNAME
+        fromDatabase:
+          name: muras-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: muras-db
+          property: password
+      - key: JWT_SECRET
+        generateValue: true
+      # Address of the site, e.g. https://muras-web.onrender.com
+      - key: CORS_ALLOWEDORIGINS
+        sync: false
+      - key: API_DOCS_ENABLED
+        value: "false"
+      # Cloudflare R2: https://<account id>.r2.cloudflarestorage.com
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_ACCESS_KEY
+        sync: false
+      - key: S3_SECRET_KEY
+        sync: false
+      - key: S3_BUCKET
+        value: muras-files
+      - key: S3_REGION
+        value: auto
+      - key: S3_CREATE_BUCKET
+        value: "false"
+      - key: S3_CHUNKED_ENCODING
+        value: "false"
+      - key: MAIL_ENABLED
+        value: "false"
+
+  - type: web
+    name: muras-web
+    runtime: static
+    repo: https://github.com/salyamovss/muras-front
+    branch: main
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      # Address of the API, e.g. https://muras-api.onrender.com
+      - key: VITE_API_URL
+        sync: false
+      - key: VITE_API_MOCKS
+        value: "false"
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

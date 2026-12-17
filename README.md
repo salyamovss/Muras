@@ -54,11 +54,14 @@ when Docker is not running.
 | Variable | Default | Meaning |
 |---|---|---|
 | `DB_URL` | `jdbc:postgresql://localhost:5433/muras_library` | Database |
+| `DB_HOST`, `DB_PORT`, `DB_NAME` | `localhost`, `5433`, `muras_library` | Used to build the database address when `DB_URL` is not set |
 | `DB_USERNAME` / `DB_PASSWORD` | `library_user` / — | Database user |
 | `JWT_SECRET` | — (required) | Token signing key, base64, 32+ bytes |
 | `CORS_ALLOWEDORIGINS` | `http://localhost:3000` | Site address. Must be set on the server, otherwise logins and saves from the site get 403 |
 | `API_DOCS_ENABLED` | `true` | Swagger UI, `false` on the server |
 | `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET` | local MinIO | File storage |
+| `S3_REGION`, `S3_CREATE_BUCKET` | `us-east-1`, `true` | For Cloudflare R2: `auto` and `false` |
+| `S3_CHUNKED_ENCODING` | `true` | `false` for Cloudflare R2, it rejects chunked uploads |
 | `STORAGE_DISK_PATH` | `/` | Folder on the disk that holds the files, used for the free space shown to superadmins |
 | `STORAGE_LOW_SPACE_PERCENT` | `10` | Below this share of free space the admin panel shows a warning |
 | `MAIL_ENABLED` | `false` | When `false`, letters are only written to the log |
@@ -121,6 +124,27 @@ cd /opt/muras/Muras/deploy && docker compose up -d --build
 
 MinIO console is bound to the server's localhost only:
 `ssh -L 9001:127.0.0.1:9001 user@server`, then open http://localhost:9001.
+
+## Deploy on Render
+
+Temporary setup on the free plan: `render.yaml` describes the API (Docker), the site
+(static site from `muras-front`) and a Postgres database. Files are kept in Cloudflare R2,
+because the disk of a free Render service is wiped on every restart.
+
+1. In Cloudflare R2 create a bucket `muras-files` and an API token with "Object Read & Write"
+   for that bucket. Keep the Access Key ID, the Secret Access Key and the S3 endpoint
+   `https://<account id>.r2.cloudflarestorage.com`.
+2. In Render: New > Blueprint, pick this repository. Render asks for the values marked `sync: false`:
+   - `CORS_ALLOWEDORIGINS`: `https://muras-web.onrender.com`
+   - `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`: from step 1
+   - `VITE_API_URL`: `https://muras-api.onrender.com`
+3. After the first deploy check the real addresses of both services in the dashboard. If Render
+   added a suffix to a name, fix `CORS_ALLOWEDORIGINS` (API) and `VITE_API_URL` (site), then
+   redeploy the site, `VITE_API_URL` is built into it.
+
+Limits of the free plan: the API sleeps after 15 minutes without requests and the first request
+then takes about a minute; the free database expires 30 days after it was created.
+Mail stays off until `MAIL_*` and `MAIL_ENABLED=true` are set in the API's Environment tab.
 
 ## Launch checklist
 

@@ -10,6 +10,8 @@ public record StorageProperties(
         String secretKey,
         String bucket,
         boolean pathStyleAccess,
-        boolean createBucket
+        boolean createBucket,
+        // Cloudflare R2 rejects the chunked uploads the SDK sends by default
+        boolean chunkedEncoding
 ) {
 }
