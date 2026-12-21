@@ -103,3 +103,5 @@ databaseChangeLog:
       file: db/changelog/changes/050-country-cover.yaml
   - include:
       file: db/changelog/changes/051-original-all-fields.yaml
+  - include:
+      file: db/changelog/changes/052-create-site-pages.yaml

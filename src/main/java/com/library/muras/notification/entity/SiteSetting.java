@@ -22,6 +22,8 @@ public class SiteSetting {
 
     public static final String SUPPORT_EMAIL = "support.email";
     public static final String SUPPORT_QR = "support.qr";
+    public static final String CONTACTS_PHONE = "contacts.phone";
+    public static final String CONTACTS_ADDRESS_PREFIX = "contacts.address.";
 
     @Id
     @Column(name = "key", nullable = false, length = 100)
