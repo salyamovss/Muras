@@ -1,0 +1,34 @@
+databaseChangeLog:
+  # Тексты страниц «О нас», «Условия использования», «Контакты», «Поддержать проект».
+  # Нет строки - сайт показывает текст по умолчанию
+  - changeSet:
+      id: 052-create-site-pages
+      author: Symbat
+      changes:
+        - createTable:
+            tableName: site_pages
+            columns:
+              - column:
+                  name: page
+                  type: varchar(30)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: language
+                  type: varchar(5)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: content
+                  type: text
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: site_pages
+            columnNames: page, language
+            constraintName: pk_site_pages
