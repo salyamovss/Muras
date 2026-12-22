@@ -102,6 +102,6 @@ public class MessageServiceImpl implements MessageService {
     private String withSignature(String text, User sender) {
         String from = sender.displayName();
         String contact = sender.getEmail() == null ? "" : " (" + sender.getEmail() + ")";
-        return text.trim() + "\n\n---\nОтправлено через панель Мурас: " + from + contact;
+        return text.trim() + "\n\n---\nОтправлено через панель Aigine Heritage: " + from + contact;
     }
 }

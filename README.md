@@ -1,6 +1,6 @@
-# Мурас — backend
+# Aigine Heritage — backend
 
-REST API of the Мурас digital library: cultural, historical and scientific heritage of Kyrgyzstan,
+REST API of the Aigine Heritage digital library: cultural, historical and scientific heritage of Kyrgyzstan,
 Kazakhstan, Uzbekistan, Tajikistan and Turkmenistan. The site itself lives in the
 [Muras-front](https://github.com/salyamovss/Muras-front) repository.
 

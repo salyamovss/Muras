@@ -36,7 +36,7 @@ class SmtpEmailServiceTest {
         assertThat(mails[1].getTo()).containsExactly("b@muras.kg");
         assertThat(mails[0].getFrom()).isEqualTo("no-reply@muras.kg");
         assertThat(mails[0].getReplyTo()).isEqualTo("admin@muras.kg");
-        assertThat(mails[0].getSubject()).isEqualTo("[Мурас] Тема");
+        assertThat(mails[0].getSubject()).isEqualTo("[Aigine Heritage] Тема");
     }
 
     @Test
@@ -45,7 +45,7 @@ class SmtpEmailServiceTest {
 
         ArgumentCaptor<SimpleMailMessage[]> captor = ArgumentCaptor.forClass(SimpleMailMessage[].class);
         verify(mailSender).send(captor.capture());
-        assertThat(captor.getValue()[0].getSubject()).isEqualTo("[Мурас] Тема Bcc: x@evil.test");
+        assertThat(captor.getValue()[0].getSubject()).isEqualTo("[Aigine Heritage] Тема Bcc: x@evil.test");
     }
 
     @Test
@@ -74,7 +74,7 @@ class SmtpEmailServiceTest {
         MimeMessage[] mails = captor.getValue();
         assertThat(mails).hasSize(2);
         assertThat(mails[1].getAllRecipients()).extracting(Object::toString).containsExactly("b@muras.kg");
-        assertThat(mails[0].getSubject()).isEqualTo("[Мурас] Тема");
+        assertThat(mails[0].getSubject()).isEqualTo("[Aigine Heritage] Тема");
         assertThat(mails[0].getReplyTo()[0].toString()).isEqualTo("admin@muras.kg");
         mails[0].saveChanges();
         Multipart content = (Multipart) mails[0].getContent();

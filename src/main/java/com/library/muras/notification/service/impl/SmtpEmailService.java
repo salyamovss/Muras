@@ -20,7 +20,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class SmtpEmailService implements EmailService {
 
-    private static final String SUBJECT_PREFIX = "[Мурас] ";
+    private static final String SUBJECT_PREFIX = "[Aigine Heritage] ";
 
     private final JavaMailSender mailSender;
     private final MailProperties properties;
