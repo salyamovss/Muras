@@ -1,0 +1,57 @@
+{
+  "/": {
+    "ky": {"title": null, "description": "Айгине (Aigine Heritage) — Борбордук Азиянын маданий, тарыхый жана илимий мурасынын ачык архиви: китептер, кол жазмалар, сүрөттөр, аудио жана видео."},
+    "ru": {"title": null, "description": "Айгине (Aigine Heritage) — открытый архив культурного, исторического и научного наследия Центральной Азии: книги, рукописи, фотографии, аудио и видео."},
+    "en": {"title": null, "description": "Aigine Heritage is an open archive of the cultural, historical and scientific heritage of Central Asia: books, manuscripts, photographs, audio and video."}
+  },
+  "/catalog": {
+    "ky": {"title": "Каталог", "description": "Айгине архивиндеги Борбордук Азиянын китептери, кол жазмалары, сүрөттөрү, аудио жана видео жазуулары."},
+    "ru": {"title": "Каталог", "description": "Книги, рукописи, фотографии, аудио- и видеозаписи Центральной Азии в архиве Айгине."},
+    "en": {"title": "Catalogue", "description": "Books, manuscripts, photographs, audio and video recordings of Central Asia in the Aigine Heritage archive."}
+  },
+  "/countries": {
+    "ky": {"title": "Өлкөлөр", "description": "Кыргызстандын, Казакстандын, Өзбекстандын, Тажикстандын жана Түркмөнстандын материалдары Айгине архивинде."},
+    "ru": {"title": "Страны", "description": "Материалы Кыргызстана, Казахстана, Узбекистана, Таджикистана и Туркменистана в архиве Айгине."},
+    "en": {"title": "Countries", "description": "Materials from Kyrgyzstan, Kazakhstan, Uzbekistan, Tajikistan and Turkmenistan in the Aigine Heritage archive."}
+  },
+  "/authors": {
+    "ky": {"title": "Авторлор жана билим сактоочулар", "description": "Материалдары Айгине архивинде сакталган авторлор, усталар жана уюмдар."},
+    "ru": {"title": "Авторы и хранители знаний", "description": "Авторы, мастера и организации, чьи материалы хранятся в архиве Айгине."},
+    "en": {"title": "Authors and keepers of knowledge", "description": "Authors, masters and organisations whose materials are kept in the Aigine Heritage archive."}
+  },
+  "/about": {
+    "ky": {"title": "Биз жөнүндө", "description": "Aigine Heritage (Айгине) — Борбордук Азиянын маданий, тарыхый жана илимий мурасынын санариптик китепканасы."},
+    "ru": {"title": "О нас", "description": "Aigine Heritage (Айгине) — цифровая библиотека культурного, исторического и научного наследия Центральной Азии."},
+    "en": {"title": "About us", "description": "Aigine Heritage is a digital library of the cultural, historical and scientific heritage of Central Asia."}
+  },
+  "/contacts": {
+    "ky": {"title": "Байланыш", "description": "Суроолоруңуз, сунуштарыңыз же материал боюнча кабарыңыз болсо, бизге жазыңыз."},
+    "ru": {"title": "Контакты", "description": "Если у вас есть вопрос, предложение или замечание по материалу, напишите нам."},
+    "en": {"title": "Contacts", "description": "Write to us if you have a question, a suggestion or a note about an item."}
+  },
+  "/support": {
+    "ky": {"title": "Долбоорду колдоо", "description": "Борбордук Азиянын маданий мурасын сактоого жана ачууга жардам бериңиз."},
+    "ru": {"title": "Поддержать проект", "description": "Помогите сохранять и открывать культурное наследие Центральной Азии."},
+    "en": {"title": "Support the project", "description": "Help preserve and open up the cultural heritage of Central Asia."}
+  },
+  "/terms": {
+    "ky": {"title": "Колдонуу шарттары", "description": "Сайтты колдонуп, сиз төмөнкү шарттарга макул болосуз."},
+    "ru": {"title": "Условия использования", "description": "Пользуясь сайтом, вы соглашаетесь с условиями ниже."},
+    "en": {"title": "Terms of use", "description": "By using the site you agree to the terms below."}
+  },
+  "country": {
+    "ky": {"title": "%s", "description": "%s: Айгине архивиндеги китептер, кол жазмалар, сүрөттөр, аудио жана видео."},
+    "ru": {"title": "%s", "description": "%s: книги, рукописи, фотографии, аудио и видео в архиве Айгине."},
+    "en": {"title": "%s", "description": "%s: books, manuscripts, photographs, audio and video in the Aigine Heritage archive."}
+  },
+  "author": {
+    "ky": {"title": "%s", "description": "%s: Айгине архивиндеги материалдар."},
+    "ru": {"title": "%s", "description": "%s: материалы в архиве Айгине."},
+    "en": {"title": "%s", "description": "%s: materials in the Aigine Heritage archive."}
+  },
+  "notFound": {
+    "ky": {"title": "Барак табылган жок", "description": null},
+    "ru": {"title": "Страница не найдена", "description": null},
+    "en": {"title": "Page not found", "description": null}
+  }
+}

@@ -144,6 +144,8 @@ MinIO console is bound to the server's localhost only:
 - [ ] Donation QR code uploaded (Admin panel > Messages > "Support the project page"). Until then the page shows no QR block.
 - [ ] HTTPS works, then uncomment the `Strict-Transport-Security` line in
       `deploy/nginx/snippets/muras-security-headers.conf` and run `docker compose restart web`.
+- [ ] `https://<domain>/sitemap.xml` opens and lists the published materials, the domain in
+      `public/robots.txt` of the frontend is the real one. Add the sitemap in Google Search Console.
 - [ ] Backup cron is set and one backup was restored on a test machine.
 - [ ] The texts and contacts on the About / Contacts / Support / Terms pages are filled in
       (frontend, `src/pages/info/content.ts`).
