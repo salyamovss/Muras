@@ -2,6 +2,7 @@ package com.library.muras.catalog.repository;
 
 import com.library.muras.catalog.entity.Material;
 import com.library.muras.catalog.enums.MaterialStatus;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -66,4 +67,11 @@ public interface MaterialRepository extends JpaRepository<Material, UUID>, JpaSp
 
     // публичная страница материала
     Optional<Material> findBySlugAndMaterialStatusInAndEnabledTrue(String slug, List<MaterialStatus> statuses);
+
+    // те же условия, что у публичного каталога
+    @Query("select m.slug as slug, t.language.code as language, m.updatedAt as updatedAt " +
+            "from Material m left join m.translations t " +
+            "where m.enabled = true and m.slug is not null and m.materialStatus in :statuses " +
+            "order by m.publishedAt desc, m.slug")
+    List<PublishedPage> findPublishedPages(@Param("statuses") List<MaterialStatus> statuses, Limit limit);
 }
