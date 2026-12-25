@@ -6,13 +6,16 @@ import com.library.muras.auth.dal.repository.UserRepository;
 import com.library.muras.catalog.entity.Material;
 import com.library.muras.catalog.entity.MaterialTranslation;
 import com.library.muras.catalog.entity.ReviewRemark;
+import com.library.muras.catalog.entity.TopicRequest;
 import com.library.muras.catalog.enums.ReviewDecision;
 import com.library.muras.catalog.enums.ReviewRequestType;
+import com.library.muras.catalog.enums.TopicRequestStatus;
 import com.library.muras.catalog.event.MaterialReviewEvent;
 import com.library.muras.catalog.exception.BadRequestException;
 import com.library.muras.catalog.exception.ErrorCode;
 import com.library.muras.catalog.repository.MaterialRepository;
 import com.library.muras.catalog.repository.ReviewRemarkRepository;
+import com.library.muras.catalog.repository.TopicRequestRepository;
 import com.library.muras.notification.config.MailProperties;
 import com.library.muras.notification.service.EmailMessage;
 import com.library.muras.notification.service.EmailService;
@@ -46,6 +49,7 @@ public class NotificationServiceImpl implements NotificationService {
     private final UserRepository userRepository;
     private final MaterialRepository materialRepository;
     private final ReviewRemarkRepository remarkRepository;
+    private final TopicRequestRepository topicRequestRepository;
     private final EmailService emailService;
     private final MailProperties mailProperties;
 
@@ -84,6 +88,41 @@ public class NotificationServiceImpl implements NotificationService {
         }
         emailService.send(new EmailMessage(recipients, "Запрос на новый язык оригинала",
                 text.toString(), admin.getEmail()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public void notifyTopicRequest(UUID requestId) {
+        TopicRequest request = topicRequestRepository.findById(requestId).orElse(null);
+        if (request == null) {
+            log.warn("Topic request {} not found, notification skipped", requestId);
+            return;
+        }
+        User admin = request.getRequestedBy();
+        if (request.getStatus() == TopicRequestStatus.NEW) {
+            StringBuilder text = new StringBuilder(displayName(admin))
+                    .append(" просит добавить тему «").append(request.getName()).append("».\n");
+            if (request.getMaterial() != null) {
+                text.append("Материал: ").append(titleOf(request.getMaterial())).append('\n');
+            }
+            appendComment(text, "Комментарий", request.getComment());
+            text.append("\nОтветить: ").append(mailProperties.adminUrl()).append("/dictionaries?tab=categories");
+            emailService.send(new EmailMessage(superAdminEmails(), "Запрос на новую тему", text.toString(),
+                    admin.getEmail()));
+            return;
+        }
+        if (admin.getEmail() == null) {
+            return;
+        }
+        boolean added = request.getStatus() == TopicRequestStatus.ADDED;
+        StringBuilder text = new StringBuilder("Тема «").append(request.getName())
+                .append(added ? "» добавлена, её можно выбрать в материале.\n" : "» не добавлена.\n");
+        appendComment(text, "Причина", request.getDeclineReason());
+        if (request.getMaterial() != null) {
+            text.append('\n').append(materialLink(request.getMaterial()));
+        }
+        emailService.send(new EmailMessage(List.of(admin.getEmail()),
+                added ? "Тема добавлена" : "Запрос на тему отклонён", text.toString()));
     }
 
     private void notifySuperAdmins(Material material, MaterialReviewEvent event) {

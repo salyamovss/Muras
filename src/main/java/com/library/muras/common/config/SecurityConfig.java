@@ -75,6 +75,10 @@ public class SecurityConfig {
                         .requestMatchers("/auth/me", "/auth/me/**").authenticated()
 
                         .requestMatchers(HttpMethod.POST, "/api/v1/original-languages/requests").hasRole("ADMIN")
+                        // запрос новой темы: просит админ, отвечает суперадмин
+                        .requestMatchers(HttpMethod.POST, "/api/v1/topic-requests")
+                                .access(adminWith(Permission.MATERIAL_EDIT))
+                        .requestMatchers("/api/v1/topic-requests/**").access(superadminWith(Permission.DICTIONARY_MANAGE))
                         // справочники: читают админы и суперадмин, меняет тот, у кого есть право на справочники.
                         // Сайт берёт видимые записи из /api/v1/public/**
                         .requestMatchers(HttpMethod.GET,

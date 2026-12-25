@@ -10,6 +10,7 @@ public record NotificationResponse(
         NotificationType type,
         UUID materialId,
         String materialTitle,
+        String topicName,
         String actorName,
         String comment,
         Instant createdAt,
