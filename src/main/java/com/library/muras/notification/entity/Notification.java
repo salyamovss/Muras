@@ -35,6 +35,9 @@ public class Notification {
     @Column(name = "material_title", length = 300)
     String materialTitle;
 
+    @Column(name = "topic_name", length = 250)
+    String topicName;
+
     @Column(name = "actor_name", length = 200)
     String actorName;
 

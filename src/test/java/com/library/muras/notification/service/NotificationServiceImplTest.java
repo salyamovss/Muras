@@ -13,6 +13,7 @@ import com.library.muras.catalog.event.MaterialReviewEvent;
 import com.library.muras.catalog.exception.BadRequestException;
 import com.library.muras.catalog.repository.MaterialRepository;
 import com.library.muras.catalog.repository.ReviewRemarkRepository;
+import com.library.muras.catalog.repository.TopicRequestRepository;
 import com.library.muras.notification.config.MailProperties;
 import com.library.muras.notification.service.impl.NotificationServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,9 +34,10 @@ class NotificationServiceImplTest {
     private final UserRepository userRepository = mock(UserRepository.class);
     private final MaterialRepository materialRepository = mock(MaterialRepository.class);
     private final ReviewRemarkRepository remarkRepository = mock(ReviewRemarkRepository.class);
+    private final TopicRequestRepository topicRequestRepository = mock(TopicRequestRepository.class);
     private final EmailService emailService = mock(EmailService.class);
     private final NotificationServiceImpl service = new NotificationServiceImpl(userRepository, materialRepository,
-            remarkRepository, emailService, new MailProperties(true, "no-reply@muras.kg", "https://muras.kg/admin"));
+            remarkRepository, topicRequestRepository, emailService, new MailProperties(true, "no-reply@muras.kg", "https://muras.kg/admin"));
 
     private final UUID requestId = UUID.randomUUID();
     private Material material;

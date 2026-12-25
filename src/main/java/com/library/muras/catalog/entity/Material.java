@@ -10,6 +10,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -23,6 +24,8 @@ import java.util.UUID;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Table(name = "materials")
 public class Material {
+
+    private static final List<String> TITLE_LANGUAGES = List.of("ru", "ky", "en");
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -117,4 +120,13 @@ public class Material {
 
     @OneToMany(mappedBy = "material", fetch = FetchType.LAZY)
     List<MaterialTranslation> translations = new ArrayList<>();
+
+    // название для уведомлений и списков панели, у пустого черновика его может не быть
+    public String displayTitle() {
+        return translations.stream()
+                .filter(t -> TITLE_LANGUAGES.contains(t.getLanguage().getCode()))
+                .min(Comparator.comparing(t -> TITLE_LANGUAGES.indexOf(t.getLanguage().getCode())))
+                .map(MaterialTranslation::getTitle)
+                .orElse(originalTitle);
+    }
 }

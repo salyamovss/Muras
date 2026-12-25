@@ -5,13 +5,15 @@ import com.library.muras.auth.dal.enums.Role;
 import com.library.muras.auth.dal.repository.UserRepository;
 import com.library.muras.auth.service.impl.CurrentUserService;
 import com.library.muras.catalog.entity.Material;
-import com.library.muras.catalog.entity.MaterialTranslation;
+import com.library.muras.catalog.entity.TopicRequest;
 import com.library.muras.catalog.enums.ReviewDecision;
 import com.library.muras.catalog.enums.ReviewRequestType;
+import com.library.muras.catalog.enums.TopicRequestStatus;
 import com.library.muras.catalog.event.MaterialReviewEvent;
 import com.library.muras.catalog.exception.ErrorCode;
 import com.library.muras.catalog.exception.NotFoundException;
 import com.library.muras.catalog.repository.MaterialRepository;
+import com.library.muras.catalog.repository.TopicRequestRepository;
 import com.library.muras.common.Pages;
 import com.library.muras.notification.dto.response.NotificationResponse;
 import com.library.muras.notification.entity.Notification;
@@ -25,20 +27,17 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class InboxServiceImpl implements InboxService {
 
-    private static final Map<String, Integer> TITLE_LANGUAGE_ORDER = Map.of("ru", 0, "ky", 1, "en", 2);
     private static final int TITLE_MAX = 300;
 
     private final NotificationRepository notificationRepository;
     private final MaterialRepository materialRepository;
+    private final TopicRequestRepository topicRequestRepository;
     private final UserRepository userRepository;
     private final CurrentUserService currentUserService;
 
@@ -79,6 +78,24 @@ public class InboxServiceImpl implements InboxService {
                     : event.byReviewer() ? NotificationType.UNPUBLISHED : NotificationType.DELETION_APPROVED;
         }
         save(owner.getId(), type, material, title, null, event.comment());
+    }
+
+    @Override
+    @Transactional
+    public void recordTopicRequest(UUID requestId) {
+        TopicRequest request = topicRequestRepository.findById(requestId).orElse(null);
+        if (request == null) {
+            return;
+        }
+        User admin = request.getRequestedBy();
+        if (request.getStatus() == TopicRequestStatus.NEW) {
+            userRepository.findAllByRoleAndEnabledTrue(Role.SUPERADMIN).forEach(u ->
+                    saveTopic(u.getId(), NotificationType.TOPIC_REQUESTED, request, admin.displayName(), request.getComment()));
+        } else if (request.getStatus() == TopicRequestStatus.ADDED) {
+            saveTopic(admin.getId(), NotificationType.TOPIC_ADDED, request, null, null);
+        } else {
+            saveTopic(admin.getId(), NotificationType.TOPIC_DECLINED, request, null, request.getDeclineReason());
+        }
     }
 
     @Override
@@ -125,21 +142,28 @@ public class InboxServiceImpl implements InboxService {
         notificationRepository.save(notification);
     }
 
-    private static String titleOf(Material material) {
-        List<MaterialTranslation> translations = material.getTranslations();
-        String title = translations.stream()
-                .filter(t -> TITLE_LANGUAGE_ORDER.containsKey(t.getLanguage().getCode()))
-                .min(Comparator.comparing(t -> TITLE_LANGUAGE_ORDER.get(t.getLanguage().getCode())))
-                .map(MaterialTranslation::getTitle)
-                .orElse(material.getOriginalTitle());
-        if (title == null) {
-            return null;
+    private void saveTopic(UUID userId, NotificationType type, TopicRequest request, String actor, String comment) {
+        Material material = request.getMaterial();
+        Notification notification = new Notification();
+        notification.setUserId(userId);
+        notification.setType(type);
+        notification.setTopicName(request.getName());
+        if (material != null) {
+            notification.setMaterialId(material.getId());
+            notification.setMaterialTitle(titleOf(material));
         }
-        return title.length() > TITLE_MAX ? title.substring(0, TITLE_MAX) : title;
+        notification.setActorName(actor);
+        notification.setComment(comment);
+        notificationRepository.save(notification);
+    }
+
+    private static String titleOf(Material material) {
+        String title = material.displayTitle();
+        return title != null && title.length() > TITLE_MAX ? title.substring(0, TITLE_MAX) : title;
     }
 
     private static NotificationResponse toResponse(Notification n) {
         return new NotificationResponse(n.getId(), n.getType(), n.getMaterialId(), n.getMaterialTitle(),
-                n.getActorName(), n.getComment(), n.getCreatedAt(), n.getReadAt() != null);
+                n.getTopicName(), n.getActorName(), n.getComment(), n.getCreatedAt(), n.getReadAt() != null);
     }
 }

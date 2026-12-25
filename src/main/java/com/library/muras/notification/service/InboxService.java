@@ -11,6 +11,8 @@ public interface InboxService {
 
     void recordMaterialReview(MaterialReviewEvent event);
 
+    void recordTopicRequest(UUID requestId);
+
     Page<NotificationResponse> getMine(int page, int size);
 
     long countUnread();

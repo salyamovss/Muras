@@ -1,0 +1,93 @@
+databaseChangeLog:
+  # админ просит добавить тему, суперадмин добавляет её или отклоняет
+  - changeSet:
+      id: 053-1-create-topic-requests-table
+      author: Symbat
+      preConditions:
+        - dbms:
+            type: postgresql
+      changes:
+        - createTable:
+            tableName: topic_requests
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(250)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: language
+                  type: varchar(2)
+              - column:
+                  name: comment
+                  type: text
+              - column:
+                  name: status
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: decline_reason
+                  type: text
+              - column:
+                  name: material_id
+                  type: uuid
+              - column:
+                  name: requested_by_user_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_topic_requests_requested_by
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: resolved_by_user_id
+                  type: uuid
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+              - column:
+                  name: resolved_at
+                  type: TIMESTAMP WITH TIME ZONE
+        - addForeignKeyConstraint:
+            constraintName: fk_topic_requests_material
+            baseTableName: topic_requests
+            baseColumnNames: material_id
+            referencedTableName: materials
+            referencedColumnNames: id
+            onDelete: SET NULL
+        - addForeignKeyConstraint:
+            constraintName: fk_topic_requests_resolved_by
+            baseTableName: topic_requests
+            baseColumnNames: resolved_by_user_id
+            referencedTableName: users
+            referencedColumnNames: id
+            onDelete: SET NULL
+        - createIndex:
+            indexName: idx_topic_requests_status_created
+            tableName: topic_requests
+            columns:
+              - column:
+                  name: status
+              - column:
+                  name: created_at
+
+  - changeSet:
+      id: 053-2-add-topic-to-notifications
+      author: Symbat
+      changes:
+        - addColumn:
+            tableName: notifications
+            columns:
+              - column:
+                  name: topic_name
+                  type: varchar(250)

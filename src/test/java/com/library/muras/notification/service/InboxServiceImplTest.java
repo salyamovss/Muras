@@ -7,11 +7,14 @@ import com.library.muras.auth.service.impl.CurrentUserService;
 import com.library.muras.catalog.entity.Language;
 import com.library.muras.catalog.entity.Material;
 import com.library.muras.catalog.entity.MaterialTranslation;
+import com.library.muras.catalog.entity.TopicRequest;
 import com.library.muras.catalog.enums.ReviewDecision;
 import com.library.muras.catalog.enums.ReviewRequestType;
+import com.library.muras.catalog.enums.TopicRequestStatus;
 import com.library.muras.catalog.event.MaterialReviewEvent;
 import com.library.muras.catalog.exception.NotFoundException;
 import com.library.muras.catalog.repository.MaterialRepository;
+import com.library.muras.catalog.repository.TopicRequestRepository;
 import com.library.muras.notification.entity.Notification;
 import com.library.muras.notification.entity.NotificationType;
 import com.library.muras.notification.repository.NotificationRepository;
@@ -33,10 +36,11 @@ class InboxServiceImplTest {
 
     private final NotificationRepository notificationRepository = mock(NotificationRepository.class);
     private final MaterialRepository materialRepository = mock(MaterialRepository.class);
+    private final TopicRequestRepository topicRequestRepository = mock(TopicRequestRepository.class);
     private final UserRepository userRepository = mock(UserRepository.class);
     private final CurrentUserService currentUserService = mock(CurrentUserService.class);
     private final InboxServiceImpl service = new InboxServiceImpl(notificationRepository, materialRepository,
-            userRepository, currentUserService);
+            topicRequestRepository, userRepository, currentUserService);
 
     private Material material;
     private User owner;
@@ -95,12 +99,52 @@ class InboxServiceImplTest {
     }
 
     @Test
+    void topicRequestGoesToSuperadmins() {
+        TopicRequest request = topicRequest(TopicRequestStatus.NEW);
+        request.setComment("Нет темы для охоты");
+
+        service.recordTopicRequest(request.getId());
+
+        Notification saved = saved(1).get(0);
+        assertThat(saved.getUserId()).isEqualTo(superAdmin.getId());
+        assertThat(saved.getType()).isEqualTo(NotificationType.TOPIC_REQUESTED);
+        assertThat(saved.getTopicName()).isEqualTo("Охота");
+        assertThat(saved.getMaterialTitle()).isEqualTo("Эпос Манас");
+        assertThat(saved.getActorName()).isEqualTo("Айбек");
+        assertThat(saved.getComment()).isEqualTo("Нет темы для охоты");
+    }
+
+    @Test
+    void topicAnswerGoesToAdmin() {
+        TopicRequest request = topicRequest(TopicRequestStatus.DECLINED);
+        request.setDeclineReason("Есть тема «Промыслы»");
+
+        service.recordTopicRequest(request.getId());
+
+        Notification saved = saved(1).get(0);
+        assertThat(saved.getUserId()).isEqualTo(owner.getId());
+        assertThat(saved.getType()).isEqualTo(NotificationType.TOPIC_DECLINED);
+        assertThat(saved.getComment()).isEqualTo("Есть тема «Промыслы»");
+    }
+
+    @Test
     void cannotReadOthersNotification() {
         when(currentUserService.getCurrentUser()).thenReturn(owner);
         UUID id = UUID.randomUUID();
         when(notificationRepository.findByIdAndUserId(id, owner.getId())).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.markRead(id)).isInstanceOf(NotFoundException.class);
+    }
+
+    private TopicRequest topicRequest(TopicRequestStatus status) {
+        TopicRequest request = new TopicRequest();
+        request.setId(UUID.randomUUID());
+        request.setName("Охота");
+        request.setStatus(status);
+        request.setMaterial(material);
+        request.setRequestedBy(owner);
+        when(topicRequestRepository.findById(request.getId())).thenReturn(Optional.of(request));
+        return request;
     }
 
     private List<Notification> saved(int count) {

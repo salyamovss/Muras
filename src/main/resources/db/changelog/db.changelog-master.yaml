@@ -105,3 +105,5 @@ databaseChangeLog:
       file: db/changelog/changes/051-original-all-fields.yaml
   - include:
       file: db/changelog/changes/052-create-site-pages.yaml
+  - include:
+      file: db/changelog/changes/053-topic-requests.yaml
